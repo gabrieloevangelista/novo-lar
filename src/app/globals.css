@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+:root {
+  /* Revo-inspired minimalist tokens */
+  --surface-canvas: #f5f7f8;
+  --surface-card: #ffffff;
+  --surface-subtle: #edf2f4;
+  --surface-strong: #182932;
+  --surface-strong-hover: #1b323d;
+
+  --ink-primary: #1f1d1d;
+  --ink-secondary: #182932;
+  --ink-muted: #556770;
+  --ink-inverse: #fafafa;
+
+  --border-subtle: #e0e0e0;
+  --border-strong: #c4cfd4;
+
+  /* Accent: Deep Petroleum primary (WCAG AA on white) + Revo Cyan accent */
+  --accent-primary: #182932;
+  --accent-hover: #1b323d;
+  --accent-soft: #e6f7f8;
+  --accent-cyan: #5cd5d9;
+
+  /* Semantic statuses */
+  --status-done: #182932;
+  --status-done-bg: #e6f7f8;
+  --status-analysis: #1b323d;
+  --status-analysis-bg: #e6f4f8;
+  --status-waiting: #92400e;
+  --status-waiting-bg: #fef3c7;
+  --status-locked: #64748b;
+  --status-locked-bg: #f1f5f9;
+
+  --shadow-elevated: 2px 2px 10.5px 0px rgba(0, 0, 0, 0.15);
+  --duration-instant: 200ms;
+  --duration-fast: 300ms;
+  --duration-normal: 350ms;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), "Inter", arial, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    font-size: 16px;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

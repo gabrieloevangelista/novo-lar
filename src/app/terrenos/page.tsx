@@ -1,0 +1,1011 @@
+"use client";
+
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Buildings,
+  CheckCircle,
+  Funnel,
+  Globe,
+  MapPin,
+  Rows,
+  SlidersHorizontal,
+  SquaresFour,
+  Star,
+  WhatsappLogo,
+} from "@phosphor-icons/react";
+import { AppHeader } from "@/components/AppHeader";
+import { AppFooter } from "@/components/AppFooter";
+import { usePlatform } from "@/context/PlatformContext";
+import { buildWhatsAppUrl } from "@/lib/integrations";
+import { DEVELOPMENT_TYPE_LABELS, INFRASTRUCTURE_OPTIONS } from "@/lib/seedData";
+import { LAND_STANDARD_LABELS, type LandStandard } from "@/lib/residentialCatalog";
+import type { Development, DevelopmentType, RealEstatePartner } from "@/types/platform";
+
+interface RemoteMeta {
+  imageUrl: string | null;
+  googleRating: number | null;
+  googleReviewsCount: number | null;
+  googleMapsUrl: string;
+}
+
+const metaCache = new Map<string, RemoteMeta>();
+
+const METRAGEM_PRESETS = [
+  { id: "all", label: "Qualquer metragem", min: 0, max: Infinity },
+  { id: "up-250", label: "Até 250 m²", min: 0, max: 250 },
+  { id: "250-400", label: "250 a 400 m²", min: 250, max: 400 },
+  { id: "400-600", label: "400 a 600 m²", min: 400, max: 600 },
+  { id: "600-1000", label: "600 a 1.000 m²", min: 600, max: 1000 },
+  { id: "over-1000", label: "Acima de 1.000 m²", min: 1000, max: Infinity },
+];
+
+function GoogleRatingDisplay({
+  rating,
+  reviewsCount,
+  googleMapsUrl,
+}: {
+  rating: number | null;
+  reviewsCount: number | null;
+  googleMapsUrl: string;
+}) {
+  return (
+    <a
+      href={googleMapsUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--accent-primary)]"
+    >
+      <span className="font-bold text-[#4285F4]" aria-hidden="true">
+        G
+      </span>
+      {rating ? (
+        <>
+          <span className="font-mono font-bold text-[var(--ink-primary)]">
+            {rating.toFixed(1)}
+          </span>
+          <span className="inline-flex items-center text-amber-500" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, idx) => (
+              <Star
+                key={idx}
+                size={12}
+                weight={idx < Math.round(rating) ? "fill" : "regular"}
+              />
+            ))}
+          </span>
+          {reviewsCount ? (
+            <span className="text-[11px] text-[var(--ink-muted)]">
+              ({reviewsCount.toLocaleString("pt-BR")})
+            </span>
+          ) : (
+            <span className="text-[11px] text-[var(--ink-muted)]">Google</span>
+          )}
+        </>
+      ) : (
+        <>
+          <Star size={13} weight="fill" className="text-amber-500" aria-hidden="true" />
+          <span className="font-medium text-[var(--ink-secondary)]">Ver no Google</span>
+        </>
+      )}
+    </a>
+  );
+}
+
+function LoteamentoItem({
+  dev,
+  partner,
+  viewMode,
+  onContactBroker,
+  contacted,
+}: {
+  dev: Development;
+  partner?: RealEstatePartner;
+  viewMode: "grid" | "list";
+  onContactBroker: (dev: Development) => void;
+  contacted: boolean;
+}) {
+  const [meta, setMeta] = useState<RemoteMeta | null>(() => metaCache.get(dev.id) || null);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    if (metaCache.has(dev.id)) {
+      setMeta(metaCache.get(dev.id)!);
+      return;
+    }
+    let active = true;
+    const params = new URLSearchParams({
+      name: dev.name,
+      city: dev.city,
+      state: dev.state,
+      website: dev.website || "",
+    });
+    fetch(`/api/loteamento-meta?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: RemoteMeta | null) => {
+        if (!active || !data) return;
+        metaCache.set(dev.id, data);
+        setMeta(data);
+      })
+      .catch(() => {
+        // fallback silencioso
+      });
+    return () => {
+      active = false;
+    };
+  }, [dev.id, dev.name, dev.city, dev.state, dev.website]);
+
+  const photoUrl = !imgFailed ? dev.coverImageUrl || meta?.imageUrl || null : null;
+  const rating = dev.googleRating ?? meta?.googleRating ?? null;
+  const reviewsCount = dev.googleReviewsCount ?? meta?.googleReviewsCount ?? null;
+  const googleMapsUrl =
+    dev.googleMapsUrl ||
+    meta?.googleMapsUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${dev.name} ${dev.city} ${dev.state}`
+    )}`;
+
+  const isComingSoon = dev.commercialStatus === "em_breve";
+  const isNew = Boolean(dev.isNew || dev.commercialStatus === "lancamento");
+  const brokerWhatsapp = partner?.whatsapp || dev.commercialWhatsapp;
+  const waUrl = buildWhatsAppUrl(
+    brokerWhatsapp,
+    `Olá! Tenho interesse no loteamento ${dev.name} (${dev.city}/${dev.state}) pela plataforma Novo Lar e gostaria de falar com o corretor responsável.`
+  );
+
+  const areaText = dev.minLotAreaM2
+    ? dev.maxLotAreaM2 && dev.maxLotAreaM2 !== dev.minLotAreaM2
+      ? `${dev.minLotAreaM2} a ${dev.maxLotAreaM2} m²`
+      : `A partir de ${dev.minLotAreaM2} m²`
+    : null;
+
+  if (viewMode === "list") {
+    return (
+      <article className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--surface-canvas)] md:flex-row md:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-[var(--surface-subtle)]">
+            {photoUrl ? (
+              <img
+                src={photoUrl}
+                alt={dev.name}
+                onError={() => setImgFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-[var(--ink-muted)]">
+                <Buildings size={26} weight="duotone" aria-hidden="true" />
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {isComingSoon && (
+                <span className="rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                  Em breve
+                </span>
+              )}
+              {!isComingSoon && isNew && (
+                <span className="rounded bg-[var(--accent-primary)] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                  Novo
+                </span>
+              )}
+              {dev.landStandard && (
+                <span className="rounded bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
+                  {LAND_STANDARD_LABELS[dev.landStandard]}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-secondary)]">
+                <MapPin size={13} weight="fill" className="text-[var(--accent-primary)]" aria-hidden="true" />
+                {dev.city}/{dev.state}
+              </span>
+              {areaText && (
+                <span className="font-mono text-xs text-[var(--ink-muted)]">• {areaText}</span>
+              )}
+            </div>
+
+            <h2 className="mt-1 truncate text-base font-bold text-[var(--ink-primary)]">
+              {dev.name}
+            </h2>
+
+            <div className="mt-1.5 flex flex-wrap items-center gap-3">
+              <GoogleRatingDisplay
+                rating={rating}
+                reviewsCount={reviewsCount}
+                googleMapsUrl={googleMapsUrl}
+              />
+
+              {dev.website && (
+                <a
+                  href={dev.website}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                >
+                  <Globe size={13} aria-hidden="true" />
+                  <span>Site oficial</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {waUrl ? (
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => onContactBroker(dev)}
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <WhatsappLogo size={16} weight="bold" aria-hidden="true" />
+              <span>Falar com corretor</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onContactBroker(dev)}
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              {contacted ? (
+                <>
+                  <CheckCircle size={16} weight="fill" aria-hidden="true" />
+                  <span>Solicitado</span>
+                </>
+              ) : (
+                <span>Falar com corretor</span>
+              )}
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white transition-colors hover:border-[var(--border-strong)]">
+      <div>
+        {/* Foto Real do Empreendimento */}
+        <div className="relative aspect-[16/10] w-full bg-[var(--surface-subtle)]">
+          {photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={dev.name}
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-4 text-center text-[var(--ink-muted)]">
+              <Buildings size={34} weight="duotone" aria-hidden="true" />
+              <span className="text-xs font-medium text-[var(--ink-secondary)]">
+                {dev.city}/{dev.state}
+              </span>
+            </div>
+          )}
+
+          {/* Labels NOVO / EM BREVE */}
+          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            {isComingSoon && (
+              <span className="rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-bold uppercase text-white">
+                Em breve
+              </span>
+            )}
+            {!isComingSoon && isNew && (
+              <span className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold uppercase text-white">
+                Novo
+              </span>
+            )}
+          </div>
+
+          {dev.landStandard && (
+            <span className="absolute top-3 right-3 rounded-md bg-white/95 px-2 py-1 text-[10px] font-bold text-[var(--ink-primary)] shadow-xs">
+              {LAND_STANDARD_LABELS[dev.landStandard]}
+            </span>
+          )}
+        </div>
+
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+            <span className="inline-flex items-center gap-1">
+              <MapPin size={13} weight="fill" className="text-[var(--accent-primary)]" aria-hidden="true" />
+              {dev.city}, {dev.state}
+            </span>
+
+            {areaText && (
+              <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                {areaText}
+              </span>
+            )}
+          </div>
+
+          <h2 className="mt-1.5 text-lg font-bold tracking-tight text-[var(--ink-primary)]">
+            {dev.name}
+          </h2>
+
+          {/* Nota do Google + Site oficial */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+            <GoogleRatingDisplay
+              rating={rating}
+              reviewsCount={reviewsCount}
+              googleMapsUrl={googleMapsUrl}
+            />
+
+            {dev.website && (
+              <a
+                href={dev.website}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              >
+                <Globe size={13} aria-hidden="true" />
+                Site oficial
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Link direto de ação para o corretor responsável */}
+      <div className="border-t border-[var(--border-subtle)] p-4 pt-3">
+        {waUrl ? (
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => onContactBroker(dev)}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
+          >
+            <WhatsappLogo size={17} weight="bold" aria-hidden="true" />
+            <span>Falar com corretor responsável</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onContactBroker(dev)}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)]"
+          >
+            {contacted ? (
+              <>
+                <CheckCircle size={17} weight="fill" aria-hidden="true" />
+                <span>Contato solicitado ao corretor</span>
+              </>
+            ) : (
+              <span>Falar com corretor responsável</span>
+            )}
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function LoteamentosContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialRegion = searchParams.get("regiao") || "all";
+
+  const {
+    regions,
+    developments,
+    realEstatePartners,
+    activeJourney,
+    createPurchaseInterest,
+    updateActiveJourney,
+    goToStep,
+  } = usePlatform();
+
+  // Estado dos filtros laterais completos + pílulas rápidas
+  const [quickHighlight, setQuickHighlight] = useState<"todos" | "novos" | "em_breve" | "momentum">(
+    initialRegion === "momentum" ? "momentum" : "todos"
+  );
+  const [selectedRegionSlug, setSelectedRegionSlug] = useState(
+    initialRegion === "momentum" ? "all" : initialRegion
+  );
+  const [selectedCity, setSelectedCity] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStandards, setSelectedStandards] = useState<LandStandard[]>([]);
+  const [metragemPresetId, setMetragemPresetId] = useState("all");
+  const [customMinArea, setCustomMinArea] = useState("");
+  const [customMaxArea, setCustomMaxArea] = useState("");
+  const [minGoogleRating, setMinGoogleRating] = useState<string>("0");
+  const [devTypeFilter, setDevTypeFilter] = useState<DevelopmentType | "all">("all");
+  const [selectedInfra, setSelectedInfra] = useState<string[]>([]);
+
+  const [showFilters, setShowFilters] = useState(true);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [contactedIds, setContactedIds] = useState<string[]>([]);
+
+  const activeRegions = useMemo(
+    () => regions.filter((r) => r.active).sort((a, b) => a.displayOrder - b.displayOrder),
+    [regions]
+  );
+
+  const toggleStandard = (std: LandStandard) => {
+    setSelectedStandards((prev) =>
+      prev.includes(std) ? prev.filter((s) => s !== std) : [...prev, std]
+    );
+  };
+
+  const toggleInfra = (inf: string) => {
+    setSelectedInfra((prev) =>
+      prev.includes(inf) ? prev.filter((i) => i !== inf) : [...prev, inf]
+    );
+  };
+
+  const availableCities = useMemo(() => {
+    const cities = Array.from(
+      new Set(developments.filter((d) => d.isActive).map((d) => d.city))
+    );
+    return cities.sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }, [developments]);
+
+  const resetAllFilters = () => {
+    setQuickHighlight("todos");
+    setSelectedRegionSlug("all");
+    setSelectedCity("all");
+    setSearchQuery("");
+    setSelectedStandards([]);
+    setMetragemPresetId("all");
+    setCustomMinArea("");
+    setCustomMaxArea("");
+    setMinGoogleRating("0");
+    setDevTypeFilter("all");
+    setSelectedInfra([]);
+  };
+
+  const filteredDevelopments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const preset = METRAGEM_PRESETS.find((m) => m.id === metragemPresetId) || METRAGEM_PRESETS[0];
+    const minArea = customMinArea ? Number(customMinArea) : preset.min;
+    const maxArea = customMaxArea ? Number(customMaxArea) : preset.max;
+    const minRating = Number(minGoogleRating) || 0;
+
+    return developments.filter((dev) => {
+      if (!dev.isActive) return false;
+
+      // Destaques rápidos
+      if (quickHighlight === "novos") {
+        if (!dev.isNew && dev.commercialStatus !== "lancamento") return false;
+      } else if (quickHighlight === "em_breve") {
+        if (dev.commercialStatus !== "em_breve") return false;
+      } else if (quickHighlight === "momentum") {
+        if (!dev.developerName.toLowerCase().includes("momentum")) return false;
+      }
+
+      // Região
+      if (selectedRegionSlug !== "all") {
+        const reg = regions.find((r) => r.slug === selectedRegionSlug);
+        if (reg && dev.regionId !== reg.id) return false;
+      }
+
+      // Cidade
+      if (selectedCity !== "all" && dev.city !== selectedCity) {
+        return false;
+      }
+
+      // Busca por texto
+      if (q) {
+        const matchName = dev.name.toLowerCase().includes(q);
+        const matchCity = dev.city.toLowerCase().includes(q);
+        if (!matchName && !matchCity) return false;
+      }
+
+      // Padrão do loteamento
+      if (selectedStandards.length > 0) {
+        if (!dev.landStandard || !selectedStandards.includes(dev.landStandard)) {
+          return false;
+        }
+      }
+
+      // Metragem (verifica sobreposição de faixa do loteamento com o filtro)
+      if (minArea > 0 || maxArea < Infinity) {
+        const devMin = dev.minLotAreaM2;
+        const devMax = dev.maxLotAreaM2 ?? devMin;
+        if (devMin === null || devMax === null) return false;
+        if (devMax < minArea || devMin > maxArea) return false;
+      }
+
+      // Nota mínima no Google
+      if (minRating > 0) {
+        if (!dev.googleRating || dev.googleRating < minRating) return false;
+      }
+
+      // Tipo de empreendimento
+      if (devTypeFilter !== "all" && dev.developmentType !== devTypeFilter) {
+        return false;
+      }
+
+      // Infraestrutura
+      if (selectedInfra.length > 0) {
+        const hasAll = selectedInfra.every((inf) => dev.infrastructure.includes(inf));
+        if (!hasAll) return false;
+      }
+
+      return true;
+    });
+  }, [
+    developments,
+    regions,
+    quickHighlight,
+    selectedRegionSlug,
+    selectedCity,
+    searchQuery,
+    selectedStandards,
+    metragemPresetId,
+    customMinArea,
+    customMaxArea,
+    minGoogleRating,
+    devTypeFilter,
+    selectedInfra,
+  ]);
+
+  const handleContactBroker = (dev: Development) => {
+    createPurchaseInterest({
+      developmentId: dev.id,
+      interestType: "falar_consultor",
+    });
+    setContactedIds((prev) => (prev.includes(dev.id) ? prev : [...prev, dev.id]));
+  };
+
+  const newCount = developments.filter(
+    (d) => d.isActive && (d.isNew || d.commercialStatus === "lancamento")
+  ).length;
+  const comingSoonCount = developments.filter(
+    (d) => d.isActive && d.commercialStatus === "em_breve"
+  ).length;
+  const momentumCount = developments.filter(
+    (d) => d.isActive && d.developerName.toLowerCase().includes("momentum")
+  ).length;
+
+  return (
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--surface-canvas)]">
+      <AppHeader />
+
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        {/* Retorno rápido para a Jornada */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-white px-4 py-2.5">
+          <Link
+            href="/jornada"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)]"
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            Voltar ao Mapa da Jornada (Etapa {String(activeJourney.currentStep).padStart(2, "0")})
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!activeJourney.land.ownershipStatus) {
+                updateActiveJourney((prev) => ({
+                  ...prev,
+                  land: { ...prev.land, ownershipStatus: "EM_BUSCA_DE_TERRENO" },
+                }));
+              }
+              goToStep(4);
+              router.push("/jornada");
+            }}
+            className="rounded-lg bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[#d6ebdf]"
+          >
+            Seguir para Etapa 04 (Projetos)
+          </button>
+        </div>
+
+        {/* Cabeçalho + Destaques rápidos */}
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-4xl">
+            Loteamentos
+          </h1>
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
+            Filtre pelo padrão do loteamento e metragem, veja a nota no Google e fale direto com o
+            corretor responsável.
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setQuickHighlight("todos")}
+              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                quickHighlight === "todos"
+                  ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-white"
+                  : "border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
+              }`}
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuickHighlight("novos")}
+              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                quickHighlight === "novos"
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
+                  : "border-[var(--border-subtle)] bg-white text-[var(--accent-primary)] hover:border-[var(--accent-primary)]"
+              }`}
+            >
+              Novos ({newCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuickHighlight("em_breve")}
+              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                quickHighlight === "em_breve"
+                  ? "border-amber-600 bg-amber-600 text-white"
+                  : "border-[var(--border-subtle)] bg-white text-amber-800 hover:border-amber-600"
+              }`}
+            >
+              Em breve ({comingSoonCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuickHighlight("momentum")}
+              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                quickHighlight === "momentum"
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
+                  : "border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
+              }`}
+            >
+              Momentum ({momentumCount})
+            </button>
+          </div>
+        </div>
+
+        {/* Barra de controles: Toggle Filtros Laterais + Contador + Grade / Lista */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                showFilters
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                  : "border-[var(--border-strong)] bg-white text-[var(--ink-primary)]"
+              }`}
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              <span>{showFilters ? "Ocultar filtros" : "Mostrar filtros"}</span>
+            </button>
+            <span className="text-xs font-medium text-[var(--ink-secondary)]">
+              {filteredDevelopments.length}{" "}
+              {filteredDevelopments.length === 1 ? "loteamento" : "loteamentos"}
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Modo de visualização"
+            className="inline-flex overflow-hidden rounded-lg border border-[var(--border-strong)] bg-white"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              aria-pressed={viewMode === "grid"}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 text-xs font-semibold transition-colors ${
+                viewMode === "grid"
+                  ? "bg-[var(--ink-primary)] text-white"
+                  : "text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)]"
+              }`}
+            >
+              <SquaresFour size={15} aria-hidden="true" />
+              <span>Grade</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              aria-pressed={viewMode === "list"}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 border-l border-[var(--border-subtle)] px-3.5 py-2 text-xs font-semibold transition-colors ${
+                viewMode === "list"
+                  ? "bg-[var(--ink-primary)] text-white"
+                  : "text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)]"
+              }`}
+            >
+              <Rows size={15} aria-hidden="true" />
+              <span>Lista</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Layout principal: Filtro Lateral Completo + Vitrine Simplificada */}
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+          {showFilters && (
+            <aside aria-label="Filtros completos de loteamentos" className="lg:col-span-3">
+              <div className="space-y-5 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink-primary)]">
+                    <Funnel size={16} weight="bold" aria-hidden="true" />
+                    <span>Filtros</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+                  >
+                    Limpar tudo
+                  </button>
+                </div>
+
+                {/* Busca por nome ou cidade */}
+                <div>
+                  <label htmlFor="side-search" className="mb-1.5 block text-xs font-bold text-[var(--ink-primary)]">
+                    Nome ou cidade
+                  </label>
+                  <input
+                    id="side-search"
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Ex: Ninho Verde, Itu, Atibaia..."
+                    className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+
+                {/* Padrão do Loteamento */}
+                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                  <p className="text-xs font-bold text-[var(--ink-primary)]">
+                    Padrão do loteamento
+                  </p>
+                  <div className="space-y-1.5">
+                    {(Object.keys(LAND_STANDARD_LABELS) as LandStandard[]).map((std) => {
+                      const checked = selectedStandards.includes(std);
+                      return (
+                        <label
+                          key={std}
+                          className="flex items-center gap-2.5 text-xs text-[var(--ink-secondary)]"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleStandard(std)}
+                            className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                          />
+                          <span className={checked ? "font-semibold text-[var(--ink-primary)]" : ""}>
+                            {LAND_STANDARD_LABELS[std]}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Metragem do Lote */}
+                <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+                  <p className="text-xs font-bold text-[var(--ink-primary)]">
+                    Metragem do lote
+                  </p>
+                  <select
+                    aria-label="Faixa de metragem"
+                    value={metragemPresetId}
+                    onChange={(e) => {
+                      setMetragemPresetId(e.target.value);
+                      setCustomMinArea("");
+                      setCustomMaxArea("");
+                    }}
+                    className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
+                  >
+                    {METRAGEM_PRESETS.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label htmlFor="min-m2" className="mb-1 block text-[11px] text-[var(--ink-muted)]">
+                        Mínimo (m²)
+                      </label>
+                      <input
+                        id="min-m2"
+                        type="number"
+                        min={0}
+                        value={customMinArea}
+                        onChange={(e) => setCustomMinArea(e.target.value)}
+                        placeholder="Ex: 300"
+                        className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="max-m2" className="mb-1 block text-[11px] text-[var(--ink-muted)]">
+                        Máximo (m²)
+                      </label>
+                      <input
+                        id="max-m2"
+                        type="number"
+                        min={0}
+                        value={customMaxArea}
+                        onChange={(e) => setCustomMaxArea(e.target.value)}
+                        placeholder="Ex: 1000"
+                        className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Região e Cidade */}
+                <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+                  <div>
+                    <label htmlFor="side-city" className="mb-1 block text-xs font-bold text-[var(--ink-primary)]">
+                      Cidade
+                    </label>
+                    <select
+                      id="side-city"
+                      value={selectedCity}
+                      onChange={(e) => setSelectedCity(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="all">Todas as cidades</option>
+                      {availableCities.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="side-region" className="mb-1 block text-xs font-bold text-[var(--ink-primary)]">
+                      Região
+                    </label>
+                    <select
+                      id="side-region"
+                      value={selectedRegionSlug}
+                      onChange={(e) => setSelectedRegionSlug(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="all">Todas as regiões</option>
+                      {activeRegions.map((reg) => (
+                        <option key={reg.id} value={reg.slug}>
+                          {reg.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Nota no Google */}
+                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                  <label htmlFor="side-rating" className="block text-xs font-bold text-[var(--ink-primary)]">
+                    Nota mínima no Google
+                  </label>
+                  <select
+                    id="side-rating"
+                    value={minGoogleRating}
+                    onChange={(e) => setMinGoogleRating(e.target.value)}
+                    className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="0">Qualquer avaliação</option>
+                    <option value="4.5">4.5 ou mais ★</option>
+                    <option value="4.7">4.7 ou mais ★</option>
+                    <option value="4.8">4.8 ou mais ★</option>
+                  </select>
+                </div>
+
+                {/* Tipo de Empreendimento */}
+                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                  <label htmlFor="side-type" className="block text-xs font-bold text-[var(--ink-primary)]">
+                    Tipo de loteamento
+                  </label>
+                  <select
+                    id="side-type"
+                    value={devTypeFilter}
+                    onChange={(e) => setDevTypeFilter(e.target.value as DevelopmentType | "all")}
+                    className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="all">Todos os tipos</option>
+                    {Object.entries(DEVELOPMENT_TYPE_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Infraestrutura */}
+                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                  <p className="text-xs font-bold text-[var(--ink-primary)]">
+                    Infraestrutura
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {INFRASTRUCTURE_OPTIONS.map((inf) => {
+                      const active = selectedInfra.includes(inf);
+                      return (
+                        <button
+                          key={inf}
+                          type="button"
+                          onClick={() => toggleInfra(inf)}
+                          aria-pressed={active}
+                          className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                            active
+                              ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                              : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-[var(--ink-secondary)]"
+                          }`}
+                        >
+                          {inf}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </aside>
+          )}
+
+          {/* Vitrine de Loteamentos */}
+          <div className={showFilters ? "lg:col-span-9" : "lg:col-span-12"}>
+            {filteredDevelopments.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white p-8 text-center">
+                <p className="text-sm font-bold text-[var(--ink-primary)]">
+                  Nenhum loteamento encontrado com os filtros selecionados.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="mt-3 rounded-lg border border-[var(--border-strong)] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)]"
+                >
+                  Limpar todos os filtros
+                </button>
+              </div>
+            ) : viewMode === "list" ? (
+              <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white">
+                {filteredDevelopments.map((dev) => {
+                  const partner = dev.partnerId
+                    ? realEstatePartners.find((p) => p.id === dev.partnerId)
+                    : undefined;
+                  return (
+                    <LoteamentoItem
+                      key={dev.id}
+                      dev={dev}
+                      partner={partner}
+                      viewMode="list"
+                      onContactBroker={handleContactBroker}
+                      contacted={contactedIds.includes(dev.id)}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${
+                  showFilters ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"
+                }`}
+              >
+                {filteredDevelopments.map((dev) => {
+                  const partner = dev.partnerId
+                    ? realEstatePartners.find((p) => p.id === dev.partnerId)
+                    : undefined;
+                  return (
+                    <LoteamentoItem
+                      key={dev.id}
+                      dev={dev}
+                      partner={partner}
+                      viewMode="grid"
+                      onContactBroker={handleContactBroker}
+                      contacted={contactedIds.includes(dev.id)}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+
+      <AppFooter />
+    </div>
+  );
+}
+
+export default function TerrenosPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[100dvh] bg-[var(--surface-canvas)] p-8 text-sm text-[var(--ink-secondary)]">
+          Carregando loteamentos...
+        </div>
+      }
+    >
+      <LoteamentosContent />
+    </Suspense>
+  );
+}
