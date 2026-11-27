@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ActivityLog,
   ClientJourneyRecord,
@@ -23,7 +23,16 @@ import {
   INITIAL_TECHNICAL_PARTNERS,
 } from "@/lib/seedData";
 import { createEmptyJourney, generateProtocol } from "@/lib/journeyEngine";
-import { isSupabaseConfigured } from "@/lib/supabase";
+
+function postJson(url: string, body: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") {
+  fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => {
+    // Fallback local mantém o estado mesmo sem conexão
+  });
+}
 
 const STORAGE_KEY = "lar-dos-sonhos:platform-v1";
 const ADMIN_SESSION_KEY = "lar-dos-sonhos:admin-session-v1";
@@ -48,7 +57,7 @@ interface AdminSession {
 
 interface PlatformContextValue {
   hydrated: boolean;
-  supabaseMode: boolean;
+  databaseMode: boolean;
   activeJourney: ClientJourneyRecord;
   journeys: ClientJourneyRecord[];
   regions: Region[];
@@ -135,9 +144,12 @@ function createDefaultState(): PersistedState {
 export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(() => createDefaultState());
   const [hydrated, setHydrated] = useState(false);
+  const [databaseMode, setDatabaseMode] = useState(false);
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null);
+  const journeySyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -196,6 +208,63 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setHydrated(true);
     }
+
+    // Carrega dados persistidos no Neon PostgreSQL quando DATABASE_URL está configurada
+    fetch("/api/platform/bootstrap", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (payload: {
+          databaseMode?: boolean;
+          data?: {
+            regions: Region[];
+            developments: Development[];
+            lots: Lot[];
+            realEstatePartners: RealEstatePartner[];
+            financialConsultants: FinancialConsultant[];
+            technicalPartners: TechnicalPartner[];
+            journeys: ClientJourneyRecord[];
+            purchaseInterests: PurchaseInterest[];
+          };
+        } | null) => {
+          if (cancelled || !payload?.databaseMode || !payload.data) return;
+          setDatabaseMode(true);
+          const db = payload.data;
+          setState((prev) => {
+            const dbJourneyIds = new Set(db.journeys.map((j) => j.id));
+            const localActive = prev.journeys.find((j) => j.id === prev.activeJourneyId);
+            const mergedJourneys =
+              localActive && !dbJourneyIds.has(localActive.id)
+                ? [localActive, ...db.journeys]
+                : db.journeys.length > 0
+                  ? db.journeys
+                  : prev.journeys;
+
+            const nextActiveId = mergedJourneys.some((j) => j.id === prev.activeJourneyId)
+              ? prev.activeJourneyId
+              : mergedJourneys[0]?.id || prev.activeJourneyId;
+
+            return {
+              ...prev,
+              activeJourneyId: nextActiveId,
+              journeys: mergedJourneys,
+              regions: db.regions.length > 0 ? db.regions : prev.regions,
+              developments: db.developments.length > 0 ? db.developments : prev.developments,
+              lots: db.lots,
+              realEstatePartners: db.realEstatePartners,
+              financialConsultants: db.financialConsultants,
+              technicalPartners: db.technicalPartners,
+              purchaseInterests: db.purchaseInterests,
+            };
+          });
+        }
+      )
+      .catch(() => {
+        // Permanece em modo local
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -233,6 +302,31 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     ].slice(0, 100);
   };
 
+  const scheduleJourneySync = (journey: ClientJourneyRecord, immediate = false) => {
+    if (!databaseMode) return;
+    const hasIdentity = Boolean(
+      journey.client.fullName.trim() ||
+        journey.client.email.trim() ||
+        journey.client.whatsapp.trim() ||
+        journey.protocol
+    );
+    if (!hasIdentity) return;
+
+    if (journeySyncTimerRef.current) {
+      clearTimeout(journeySyncTimerRef.current);
+      journeySyncTimerRef.current = null;
+    }
+
+    if (immediate) {
+      postJson("/api/platform/journey", { journey }, "POST");
+      return;
+    }
+
+    journeySyncTimerRef.current = setTimeout(() => {
+      postJson("/api/platform/journey", { journey }, "POST");
+    }, 900);
+  };
+
   const updateActiveJourney: PlatformContextValue["updateActiveJourney"] = (
     updater,
     logAction
@@ -243,7 +337,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         if (j.id !== prev.activeJourneyId) return j;
         const updated = updater(j);
         const now = new Date().toISOString();
-        return {
+        const nextJourney: ClientJourneyRecord = {
           ...updated,
           updatedAt: now,
           activityLogs: logAction
@@ -255,6 +349,8 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
               )
             : updated.activityLogs,
         };
+        scheduleJourneySync(nextJourney, false);
+        return nextJourney;
       }),
     }));
   };
@@ -267,22 +363,35 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const submitActiveJourney = (): string => {
     const protocol = activeJourney.protocol || generateProtocol();
     const now = new Date().toISOString();
-    updateActiveJourney((prev) => {
-      const hasLand = prev.land.ownershipStatus === "JA_POSSUI";
-      const hasProjects = prev.projects.hasProject === true && prev.projects.files.length > 0;
-      return {
-        ...prev,
-        protocol,
-        submittedAt: prev.submittedAt || now,
-        currentStep: 10,
-        technicalEvaluation: {
-          ...prev.technicalEvaluation,
-          propertyEvalStatus: hasLand ? "em_analise_tecnica" : "aguardando_terreno",
-          constructionEvalStatus: hasProjects ? "em_analise_tecnica" : "aguardando_projetos",
+    setState((prev) => ({
+      ...prev,
+      journeys: prev.journeys.map((j) => {
+        if (j.id !== prev.activeJourneyId) return j;
+        const hasLand = j.land.ownershipStatus === "JA_POSSUI";
+        const hasProjects = j.projects.hasProject === true && j.projects.files.length > 0;
+        const nextJourney: ClientJourneyRecord = {
+          ...j,
+          protocol,
+          submittedAt: j.submittedAt || now,
           updatedAt: now,
-        },
-      };
-    }, `Jornada enviada com protocolo ${protocol}`);
+          currentStep: 10,
+          technicalEvaluation: {
+            ...j.technicalEvaluation,
+            propertyEvalStatus: hasLand ? "em_analise_tecnica" : "aguardando_terreno",
+            constructionEvalStatus: hasProjects ? "em_analise_tecnica" : "aguardando_projetos",
+            updatedAt: now,
+          },
+          activityLogs: appendLog(
+            j,
+            "cliente",
+            j.client.fullName || "Cliente",
+            `Jornada enviada com protocolo ${protocol}`
+          ),
+        };
+        scheduleJourneySync(nextJourney, true);
+        return nextJourney;
+      }),
+    }));
     return protocol;
   };
 
@@ -408,6 +517,10 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       }),
     }));
 
+    if (databaseMode) {
+      postJson("/api/platform/interests", { interest: record }, "POST");
+    }
+
     return record;
   };
 
@@ -453,7 +566,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         if (j.id !== journeyId) return j;
         const updated = updater(j);
         const now = new Date().toISOString();
-        return {
+        const nextJourney: ClientJourneyRecord = {
           ...updated,
           updatedAt: now,
           activityLogs: logAction
@@ -465,6 +578,10 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
               )
             : updated.activityLogs,
         };
+        if (databaseMode) {
+          postJson("/api/platform/journey", { journey: nextJourney }, "POST");
+        }
+        return nextJourney;
       }),
     }));
   };
@@ -479,6 +596,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           : [...prev.regions, region],
       };
     });
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "region", payload: region }, "POST");
+    }
   };
 
   const deleteRegion = (regionId: string) => {
@@ -486,6 +606,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       regions: prev.regions.filter((r) => r.id !== regionId),
     }));
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "region", id: regionId }, "DELETE");
+    }
   };
 
   const upsertDevelopment = (dev: Development) => {
@@ -502,6 +625,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           : [updatedDev, ...prev.developments],
       };
     });
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "development", payload: updatedDev }, "POST");
+    }
   };
 
   const deleteDevelopment = (devId: string) => {
@@ -510,6 +636,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       developments: prev.developments.filter((d) => d.id !== devId),
       lots: prev.lots.filter((l) => l.developmentId !== devId),
     }));
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "development", id: devId }, "DELETE");
+    }
   };
 
   const upsertLot = (lot: Lot) => {
@@ -545,6 +674,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         }),
       };
     });
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "lot", payload: stamped }, "POST");
+    }
   };
 
   const deleteLot = (lotId: string) => {
@@ -552,6 +684,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       lots: prev.lots.filter((l) => l.id !== lotId),
     }));
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "lot", id: lotId }, "DELETE");
+    }
   };
 
   const upsertRealEstatePartner = (partner: RealEstatePartner) => {
@@ -564,6 +699,13 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           : [partner, ...prev.realEstatePartners],
       };
     });
+    if (databaseMode) {
+      postJson(
+        "/api/platform/catalog",
+        { entity: "realEstatePartner", payload: partner },
+        "POST"
+      );
+    }
   };
 
   const deleteRealEstatePartner = (id: string) => {
@@ -571,6 +713,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       realEstatePartners: prev.realEstatePartners.filter((p) => p.id !== id),
     }));
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "realEstatePartner", id }, "DELETE");
+    }
   };
 
   const upsertFinancialConsultant = (consultant: FinancialConsultant) => {
@@ -583,6 +728,13 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           : [...prev.financialConsultants, consultant],
       };
     });
+    if (databaseMode) {
+      postJson(
+        "/api/platform/catalog",
+        { entity: "financialConsultant", payload: consultant },
+        "POST"
+      );
+    }
   };
 
   const deleteFinancialConsultant = (id: string) => {
@@ -590,6 +742,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       financialConsultants: prev.financialConsultants.filter((c) => c.id !== id),
     }));
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "financialConsultant", id }, "DELETE");
+    }
   };
 
   const upsertTechnicalPartner = (partner: TechnicalPartner) => {
@@ -602,6 +757,13 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           : [...prev.technicalPartners, partner],
       };
     });
+    if (databaseMode) {
+      postJson(
+        "/api/platform/catalog",
+        { entity: "technicalPartner", payload: partner },
+        "POST"
+      );
+    }
   };
 
   const deleteTechnicalPartner = (id: string) => {
@@ -609,6 +771,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       technicalPartners: prev.technicalPartners.filter((p) => p.id !== id),
     }));
+    if (databaseMode) {
+      postJson("/api/platform/catalog", { entity: "technicalPartner", id }, "DELETE");
+    }
   };
 
   const updateInterestStatus: PlatformContextValue["updateInterestStatus"] = (
@@ -635,13 +800,20 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         };
       }),
     }));
+    if (databaseMode) {
+      postJson(
+        "/api/platform/interests",
+        { interestId, status, partnerId, notes },
+        "PATCH"
+      );
+    }
   };
 
   return (
     <PlatformContext.Provider
       value={{
         hydrated,
-        supabaseMode: isSupabaseConfigured,
+        databaseMode,
         activeJourney,
         journeys: state.journeys,
         regions: state.regions,

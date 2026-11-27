@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowSquareOut,
   Buildings,
   CheckCircle,
   Funnel,
@@ -43,6 +44,35 @@ const METRAGEM_PRESETS = [
   { id: "over-1000", label: "Acima de 1.000 m²", min: 1000, max: Infinity },
 ];
 
+function GoogleGIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.77H1.4v3.09A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.39 14.32a7.21 7.21 0 0 1 0-4.64V6.59H1.4a12 12 0 0 0 0 10.82l3.99-3.09Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.59l3.99 3.09A7.16 7.16 0 0 1 12 4.75Z"
+      />
+    </svg>
+  );
+}
+
 function GoogleRatingDisplay({
   rating,
   reviewsCount,
@@ -52,42 +82,67 @@ function GoogleRatingDisplay({
   reviewsCount: number | null;
   googleMapsUrl: string;
 }) {
+  const formattedRating = rating ? rating.toFixed(1).replace(".", ",") : null;
+
   return (
     <a
       href={googleMapsUrl}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--accent-primary)]"
+      title="Ver avaliações no Google Maps"
+      aria-label={
+        rating
+          ? `Nota ${formattedRating} de 5 no Google Maps${reviewsCount ? ` (${reviewsCount} avaliações)` : ""}`
+          : "Ver avaliações no Google Maps"
+      }
+      className="group inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white px-3 py-1.5 text-xs shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all hover:border-[#182932]/30 hover:bg-slate-50/80"
     >
-      <span className="font-bold text-[#4285F4]" aria-hidden="true">
-        G
-      </span>
+      <GoogleGIcon />
       {rating ? (
         <>
-          <span className="font-mono font-bold text-[var(--ink-primary)]">
-            {rating.toFixed(1)}
+          <span className="font-semibold tabular-nums tracking-tight text-[var(--ink-primary)]">
+            {formattedRating}
           </span>
-          <span className="inline-flex items-center text-amber-500" aria-hidden="true">
-            {Array.from({ length: 5 }, (_, idx) => (
-              <Star
-                key={idx}
-                size={12}
-                weight={idx < Math.round(rating) ? "fill" : "regular"}
-              />
-            ))}
+          <span className="inline-flex items-center gap-0.5 text-amber-400" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, idx) => {
+              const filled = idx + 1 <= Math.floor(rating);
+              const partial = !filled && idx < rating && rating - idx >= 0.3;
+              return (
+                <Star
+                  key={idx}
+                  size={12}
+                  weight={filled || partial ? "fill" : "regular"}
+                  className={
+                    filled
+                      ? "text-amber-400"
+                      : partial
+                        ? "text-amber-300"
+                        : "text-slate-300"
+                  }
+                />
+              );
+            })}
           </span>
           {reviewsCount ? (
-            <span className="text-[11px] text-[var(--ink-muted)]">
+            <span className="text-[11px] tabular-nums text-[var(--ink-muted)]">
               ({reviewsCount.toLocaleString("pt-BR")})
             </span>
-          ) : (
-            <span className="text-[11px] text-[var(--ink-muted)]">Google</span>
-          )}
+          ) : null}
+          <ArrowSquareOut
+            size={12}
+            className="text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#182932]"
+            aria-hidden="true"
+          />
         </>
       ) : (
         <>
-          <Star size={13} weight="fill" className="text-amber-500" aria-hidden="true" />
-          <span className="font-medium text-[var(--ink-secondary)]">Ver no Google</span>
+          <Star size={12} weight="fill" className="text-amber-400" aria-hidden="true" />
+          <span className="font-medium text-[var(--ink-secondary)]">Ver no Maps</span>
+          <ArrowSquareOut
+            size={12}
+            className="text-slate-400 transition-colors group-hover:text-[#182932]"
+            aria-hidden="true"
+          />
         </>
       )}
     </a>

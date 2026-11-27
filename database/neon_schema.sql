@@ -1,21 +1,34 @@
 -- ============================================================================
--- PASSO A PASSO PARA CONSTRUIR O LAR DOS SONHOS
--- Schema PostgreSQL / Supabase completo com RLS, Storage e Auditoria LGPD
+-- NOVO LAR — A JORNADA PARA O SEU NOVO LAR NO CAMPO
+-- Schema PostgreSQL puro pronto para o Console SQL do Neon (neon.tech)
 -- ============================================================================
 
 create extension if not exists "pgcrypto";
 
--- 1. Perfis administrativos (controle de acesso independente da área do cliente)
+-- Função auxiliar para atualizar updated_at automaticamente
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- 1. Usuários administrativos (autenticação independente da área do cliente)
 create table if not exists public.admin_users (
-  id uuid primary key references auth.users(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(),
   email text not null unique,
+  password_hash text not null,
   full_name text not null,
   role text not null default 'admin' check (role in ('admin', 'comercial', 'tecnico', 'imobiliario')),
   active boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
--- 2. Regiões e cidades do catálogo imobiliário (expansível sem alterar código)
+-- 2. Regiões e cidades do catálogo de loteamentos (expansível sem alterar código)
 create table if not exists public.regions (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
@@ -29,12 +42,11 @@ create table if not exists public.regions (
   updated_at timestamptz not null default now()
 );
 
--- 3. Clientes
+-- 3. Clientes (Etapa 01)
 create table if not exists public.clients (
   id uuid primary key default gen_random_uuid(),
-  auth_user_id uuid references auth.users(id) on delete set null,
   full_name text not null,
-  document text default '',
+  document text not null default '', -- CPF ou CNPJ
   construction_purpose text check (construction_purpose in ('morar', 'investir')),
   email text not null,
   whatsapp text not null,
@@ -57,7 +69,7 @@ create table if not exists public.journeys (
   updated_at timestamptz not null default now()
 );
 
--- 5. Etapas da jornada (rastreamento individual das 13 estações)
+-- 5. Etapas da jornada (13 estações)
 create table if not exists public.journey_steps (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid not null references public.journeys(id) on delete cascade,
@@ -83,6 +95,7 @@ create table if not exists public.financial_structures (
   answers jsonb not null default '{}'::jsonb,
   approximate_amount numeric(14, 2),
   requested_consultant_ids uuid[] not null default '{}',
+  consultant_indication_requested_at timestamptz,
   updated_at timestamptz not null default now()
 );
 
@@ -90,21 +103,21 @@ create table if not exists public.financial_structures (
 create table if not exists public.real_estate_partners (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  company text not null,
+  company text not null default '',
   partner_type text not null check (
     partner_type in ('corretor', 'imobiliaria', 'loteadora', 'incorporadora', 'consultor_comercial')
   ),
   logo_or_photo_url text,
-  phone text,
+  phone text default '',
   whatsapp text not null,
-  email text not null,
+  email text not null default '',
   served_regions text[] not null default '{}',
   active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
--- 8. Empreendimentos imobiliários
+-- 8. Loteamentos e empreendimentos imobiliários
 create table if not exists public.developments (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
@@ -134,9 +147,16 @@ create table if not exists public.developments (
       'casas_de_campo'
     )
   ),
-  commercial_status text not null default 'sob_consulta' check (
-    commercial_status in ('lancamento', 'em_comercializacao', 'em_obras', 'revenda', 'sob_consulta')
+  land_standard text check (
+    land_standard in ('padrao', 'medio', 'alto', 'altissimo', 'ultra_luxo')
   ),
+  commercial_status text not null default 'sob_consulta' check (
+    commercial_status in ('lancamento', 'em_breve', 'em_comercializacao', 'em_obras', 'revenda', 'sob_consulta')
+  ),
+  is_new boolean not null default false,
+  google_rating numeric(2, 1),
+  google_reviews_count int,
+  google_maps_url text,
   price_confirmed boolean not null default false,
   starting_price numeric(14, 2),
   min_lot_area_m2 numeric(10, 2),
@@ -195,12 +215,14 @@ create table if not exists public.client_lands (
   complement text,
   neighborhood text,
   city text,
-  state text,
+  state text default 'SP',
   condominium_name text,
+  land_standard text check (
+    land_standard in ('padrao', 'medio', 'alto', 'altissimo', 'ultra_luxo')
+  ),
   block text,
   lot_number text,
   total_area_m2 numeric(10, 2),
-  -- Preferências quando em busca de terreno
   preferred_region text,
   max_budget numeric(14, 2),
   min_area_m2 numeric(10, 2),
@@ -211,7 +233,7 @@ create table if not exists public.client_lands (
   updated_at timestamptz not null default now()
 );
 
--- 11. Consultores financeiros parceiros (Etapa 02 - Opção 05)
+-- 11. Consultores financeiros parceiros (Etapa 02)
 create table if not exists public.financial_consultants (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -226,7 +248,7 @@ create table if not exists public.financial_consultants (
   created_at timestamptz not null default now()
 );
 
--- 12. Parceiros técnicos (Etapa 04 - Arquitetos, Engenheiros, Projetistas)
+-- 12. Parceiros técnicos (Etapa 04 — Arquitetos, Engenheiros, Projetistas)
 create table if not exists public.technical_partners (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -248,13 +270,13 @@ create table if not exists public.technical_partners (
   created_at timestamptz not null default now()
 );
 
--- 13. Solicitações de interesse / compra imobiliária (Seção 6.8 e 18.5)
+-- 13. Solicitações de interesse / contato com corretor
 create table if not exists public.purchase_interests (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid references public.journeys(id) on delete set null,
   client_name text not null,
-  client_phone text not null,
-  client_email text not null,
+  client_phone text not null default '',
+  client_email text not null default '',
   development_id uuid not null references public.developments(id) on delete cascade,
   lot_id uuid references public.lots(id) on delete set null,
   announced_price numeric(14, 2),
@@ -279,7 +301,7 @@ create table if not exists public.purchase_interests (
   updated_at timestamptz not null default now()
 );
 
--- 14. Lotes favoritos do cliente
+-- 14. Lotes e empreendimentos favoritos
 create table if not exists public.favorite_lots (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid not null references public.journeys(id) on delete cascade,
@@ -306,11 +328,11 @@ create table if not exists public.documents (
   file_name text not null,
   file_size bigint not null default 0,
   mime_type text not null,
-  storage_path text not null,
+  file_url text not null,
   uploaded_at timestamptz not null default now()
 );
 
--- 16. Fotos e vídeos do terreno (Etapa 07)
+-- 16. Fotos e vídeos do terreno (Etapa 07 — opcional)
 create table if not exists public.land_media (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid not null references public.journeys(id) on delete cascade,
@@ -319,20 +341,22 @@ create table if not exists public.land_media (
   ),
   file_name text not null,
   mime_type text not null,
-  storage_path text not null,
+  file_url text not null,
   uploaded_at timestamptz not null default now()
 );
 
--- 17. Planejamento de entrada, início e agendamentos (Etapas 05, 06, 08)
+-- 17. Planejamento de entrada, prazo e início da obra (Etapas 05 e 06)
 create table if not exists public.construction_plans (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid not null unique references public.journeys(id) on delete cascade,
   down_payment_method text check (
     down_payment_method in ('pix', 'transferencia', 'boleto', 'outra', 'nao_definido')
   ),
-  down_payment_amount numeric(14, 2),
+  down_payment_amount numeric(14, 2) check (down_payment_amount is null or down_payment_amount >= 50000),
   desired_start_date date,
-  construction_duration text check (construction_duration in ('6_meses', '12_meses', '18_meses', '24_meses')),
+  construction_duration text check (
+    construction_duration in ('6_meses', '12_meses', '18_meses', '24_meses')
+  ),
   is_estimated_date boolean not null default false,
   accepts_anticipation boolean not null default false,
   has_flexibility boolean not null default false,
@@ -340,6 +364,7 @@ create table if not exists public.construction_plans (
   updated_at timestamptz not null default now()
 );
 
+-- 18. Agendamentos (Etapa 08)
 create table if not exists public.appointments (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid not null references public.journeys(id) on delete cascade,
@@ -355,7 +380,7 @@ create table if not exists public.appointments (
   created_at timestamptz not null default now()
 );
 
--- 18. Avaliação técnica, Propostas e Contratação (Etapas 11, 12, 13)
+-- 19. Avaliação técnica, Propostas comerciais e Contratação (Etapas 11, 12 e 13)
 create table if not exists public.technical_evaluations (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid not null unique references public.journeys(id) on delete cascade,
@@ -377,7 +402,7 @@ create table if not exists public.proposals (
   amount numeric(14, 2),
   responsible text not null,
   notes text default '',
-  pdf_storage_path text,
+  pdf_url text,
   pdf_file_name text,
   proposal_date date not null default current_date,
   created_at timestamptz not null default now()
@@ -402,7 +427,7 @@ create table if not exists public.contracts (
   updated_at timestamptz not null default now()
 );
 
--- 19. Histórico de atividades e auditoria
+-- 20. Histórico de atividades e auditoria
 create table if not exists public.activity_logs (
   id uuid primary key default gen_random_uuid(),
   journey_id uuid references public.journeys(id) on delete cascade,
@@ -414,59 +439,34 @@ create table if not exists public.activity_logs (
 );
 
 -- ============================================================================
--- ROW LEVEL SECURITY (RLS)
+-- ÍNDICES PARA CONSULTAS RÁPIDAS NO NEON
 -- ============================================================================
-alter table public.clients enable row level security;
-alter table public.journeys enable row level security;
-alter table public.journey_steps enable row level security;
-alter table public.financial_structures enable row level security;
-alter table public.client_lands enable row level security;
-alter table public.developments enable row level security;
-alter table public.lots enable row level security;
-alter table public.regions enable row level security;
-alter table public.purchase_interests enable row level security;
-alter table public.documents enable row level security;
-alter table public.land_media enable row level security;
-alter table public.proposals enable row level security;
-alter table public.contracts enable row level security;
-alter table public.activity_logs enable row level security;
+create index if not exists idx_journeys_client_id on public.journeys(client_id);
+create index if not exists idx_journeys_protocol on public.journeys(protocol);
+create index if not exists idx_developments_region_id on public.developments(region_id);
+create index if not exists idx_developments_city on public.developments(city);
+create index if not exists idx_developments_status on public.developments(commercial_status);
+create index if not exists idx_developments_standard on public.developments(land_standard);
+create index if not exists idx_lots_development_id on public.lots(development_id);
+create index if not exists idx_purchase_interests_dev_id on public.purchase_interests(development_id);
+create index if not exists idx_purchase_interests_status on public.purchase_interests(status);
+create index if not exists idx_activity_logs_journey_id on public.activity_logs(journey_id);
 
-create or replace function public.is_admin()
-returns boolean
-language sql
-security definer
-stable
-as $$
-  select exists (
-    select 1 from public.admin_users
-    where id = auth.uid() and active = true
-  );
-$$;
+-- ============================================================================
+-- TRIGGERS DE UPDATED_AT
+-- ============================================================================
+drop trigger if exists trg_clients_updated_at on public.clients;
+create trigger trg_clients_updated_at before update on public.clients
+  for each row execute function public.set_updated_at();
 
--- Catálogo público (apenas ativos e lotes não indisponíveis)
-create policy "regions_public_read" on public.regions
-  for select using (active = true or public.is_admin());
+drop trigger if exists trg_journeys_updated_at on public.journeys;
+create trigger trg_journeys_updated_at before update on public.journeys
+  for each row execute function public.set_updated_at();
 
-create policy "developments_public_read" on public.developments
-  for select using (is_active = true or public.is_admin());
+drop trigger if exists trg_developments_updated_at on public.developments;
+create trigger trg_developments_updated_at before update on public.developments
+  for each row execute function public.set_updated_at();
 
-create policy "lots_public_read" on public.lots
-  for select using (availability in ('disponivel', 'reservado') or public.is_admin());
-
--- Administração total para usuários autenticados em admin_users
-create policy "admin_full_regions" on public.regions for all using (public.is_admin());
-create policy "admin_full_developments" on public.developments for all using (public.is_admin());
-create policy "admin_full_lots" on public.lots for all using (public.is_admin());
-create policy "admin_full_clients" on public.clients for all using (public.is_admin() or auth_user_id = auth.uid());
-create policy "admin_full_journeys" on public.journeys for all using (
-  public.is_admin() or exists (select 1 from public.clients c where c.id = journeys.client_id and c.auth_user_id = auth.uid())
-);
-
--- Buckets privados e públicos no Supabase Storage (executar no painel Storage ou SQL)
-insert into storage.buckets (id, name, public)
-values
-  ('client-documents', 'client-documents', false),
-  ('land-media', 'land-media', false),
-  ('proposals-pdf', 'proposals-pdf', false),
-  ('development-assets', 'development-assets', true)
-on conflict (id) do nothing;
+drop trigger if exists trg_purchase_interests_updated_at on public.purchase_interests;
+create trigger trg_purchase_interests_updated_at before update on public.purchase_interests
+  for each row execute function public.set_updated_at();
