@@ -14,6 +14,7 @@ import {
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
 import { DestinationHouseIllustration } from "@/components/DestinationHouseIllustration";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { usePlatform } from "@/context/PlatformContext";
 import { computeJourneyProgress } from "@/lib/journeyEngine";
 
@@ -54,6 +55,7 @@ export default function HomePage() {
 
     const params = new URLSearchParams();
     if (selectedCategory !== "all") params.set("regiao", selectedCategory);
+    if (selectedCity !== "all") params.set("cidade", selectedCity);
     const qs = params.toString();
     router.push(qs ? `/terrenos?${qs}` : "/terrenos");
   };
@@ -109,51 +111,39 @@ export default function HomePage() {
             >
               {barTab === "loteamentos" ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                  <div className="rounded-[8px] bg-white px-3.5 py-2 sm:col-span-5">
-                    <label
-                      htmlFor="home-category"
-                      className="block text-[11px] font-medium text-[var(--ink-muted)]"
-                    >
-                      Região ou Categoria
-                    </label>
-                    <select
-                      id="home-category"
+                  <div className="sm:col-span-5">
+                    <CustomSelect
+                      variant="bar"
+                      label="Região ou Categoria"
                       value={selectedCategory}
-                      onChange={(e) => setSelectedCategory(e.target.value)}
-                      className="mt-0.5 w-full bg-transparent text-sm font-medium text-[var(--ink-primary)] focus:outline-none"
-                    >
-                      <option value="all">Todas as regiões</option>
-                      <option value="momentum">Momentum (10 empreendimentos)</option>
-                      {regions
-                        .filter((r) => r.active)
-                        .map((reg) => (
-                          <option key={reg.id} value={reg.slug}>
-                            {reg.name}
-                          </option>
-                        ))}
-                    </select>
+                      onChange={setSelectedCategory}
+                      options={[
+                        { value: "all", label: "Todas as regiões" },
+                        { value: "momentum", label: "Momentum (10 empreendimentos)" },
+                        ...regions
+                          .filter((r) => r.active)
+                          .map((reg) => ({
+                            value: reg.slug,
+                            label: reg.name,
+                          })),
+                      ]}
+                    />
                   </div>
 
-                  <div className="rounded-[8px] bg-white px-3.5 py-2 sm:col-span-5">
-                    <label
-                      htmlFor="home-city"
-                      className="block text-[11px] font-medium text-[var(--ink-muted)]"
-                    >
-                      Cidade de referência
-                    </label>
-                    <select
-                      id="home-city"
+                  <div className="sm:col-span-5">
+                    <CustomSelect
+                      variant="bar"
+                      label="Cidade de referência"
                       value={selectedCity}
-                      onChange={(e) => setSelectedCity(e.target.value)}
-                      className="mt-0.5 w-full bg-transparent text-sm font-medium text-[var(--ink-primary)] focus:outline-none"
-                    >
-                      <option value="all">Interior de São Paulo</option>
-                      {availableCities.map((city) => (
-                        <option key={city} value={city}>
-                          {city}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setSelectedCity}
+                      options={[
+                        { value: "all", label: "Interior de São Paulo" },
+                        ...availableCities.map((city) => ({
+                          value: city,
+                          label: city,
+                        })),
+                      ]}
+                    />
                   </div>
 
                   <button

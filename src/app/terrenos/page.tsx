@@ -18,6 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { usePlatform } from "@/context/PlatformContext";
 import { buildWhatsAppUrl } from "@/lib/integrations";
 import { DEVELOPMENT_TYPE_LABELS, INFRASTRUCTURE_OPTIONS } from "@/lib/seedData";
@@ -385,6 +386,7 @@ function LoteamentosContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialRegion = searchParams.get("regiao") || "all";
+  const initialCity = searchParams.get("cidade") || "all";
 
   const {
     regions,
@@ -403,7 +405,7 @@ function LoteamentosContent() {
   const [selectedRegionSlug, setSelectedRegionSlug] = useState(
     initialRegion === "momentum" ? "all" : initialRegion
   );
-  const [selectedCity, setSelectedCity] = useState("all");
+  const [selectedCity, setSelectedCity] = useState(initialCity);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStandards, setSelectedStandards] = useState<LandStandard[]>([]);
   const [metragemPresetId, setMetragemPresetId] = useState("all");
@@ -770,25 +772,19 @@ function LoteamentosContent() {
 
                 {/* Metragem do Lote */}
                 <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
-                  <p className="text-xs font-bold text-[var(--ink-primary)]">
-                    Metragem do lote
-                  </p>
-                  <select
-                    aria-label="Faixa de metragem"
+                  <CustomSelect
+                    label="Metragem do lote"
                     value={metragemPresetId}
-                    onChange={(e) => {
-                      setMetragemPresetId(e.target.value);
+                    onChange={(val) => {
+                      setMetragemPresetId(val);
                       setCustomMinArea("");
                       setCustomMaxArea("");
                     }}
-                    className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
-                  >
-                    {METRAGEM_PRESETS.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={METRAGEM_PRESETS.map((m) => ({
+                      value: m.id,
+                      label: m.label,
+                    }))}
+                  />
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
@@ -823,82 +819,57 @@ function LoteamentosContent() {
                 </div>
 
                 {/* Região e Cidade */}
-                <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
-                  <div>
-                    <label htmlFor="side-city" className="mb-1 block text-xs font-bold text-[var(--ink-primary)]">
-                      Cidade
-                    </label>
-                    <select
-                      id="side-city"
-                      value={selectedCity}
-                      onChange={(e) => setSelectedCity(e.target.value)}
-                      className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
-                    >
-                      <option value="all">Todas as cidades</option>
-                      {availableCities.map((city) => (
-                        <option key={city} value={city}>
-                          {city}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                  <CustomSelect
+                    label="Cidade"
+                    value={selectedCity}
+                    onChange={setSelectedCity}
+                    options={[
+                      { value: "all", label: "Todas as cidades" },
+                      ...availableCities.map((city) => ({ value: city, label: city })),
+                    ]}
+                  />
 
-                  <div>
-                    <label htmlFor="side-region" className="mb-1 block text-xs font-bold text-[var(--ink-primary)]">
-                      Região
-                    </label>
-                    <select
-                      id="side-region"
-                      value={selectedRegionSlug}
-                      onChange={(e) => setSelectedRegionSlug(e.target.value)}
-                      className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
-                    >
-                      <option value="all">Todas as regiões</option>
-                      {activeRegions.map((reg) => (
-                        <option key={reg.id} value={reg.slug}>
-                          {reg.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <CustomSelect
+                    label="Região"
+                    value={selectedRegionSlug}
+                    onChange={setSelectedRegionSlug}
+                    options={[
+                      { value: "all", label: "Todas as regiões" },
+                      ...activeRegions.map((reg) => ({ value: reg.slug, label: reg.name })),
+                    ]}
+                  />
                 </div>
 
                 {/* Nota no Google */}
-                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
-                  <label htmlFor="side-rating" className="block text-xs font-bold text-[var(--ink-primary)]">
-                    Nota mínima no Google
-                  </label>
-                  <select
-                    id="side-rating"
+                <div className="border-t border-[var(--border-subtle)] pt-4">
+                  <CustomSelect
+                    label="Nota mínima no Google"
                     value={minGoogleRating}
-                    onChange={(e) => setMinGoogleRating(e.target.value)}
-                    className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="0">Qualquer avaliação</option>
-                    <option value="4.5">4.5 ou mais ★</option>
-                    <option value="4.7">4.7 ou mais ★</option>
-                    <option value="4.8">4.8 ou mais ★</option>
-                  </select>
+                    onChange={setMinGoogleRating}
+                    options={[
+                      { value: "0", label: "Qualquer avaliação" },
+                      { value: "4.5", label: "4.5 ou mais ★" },
+                      { value: "4.7", label: "4.7 ou mais ★" },
+                      { value: "4.8", label: "4.8 ou mais ★" },
+                    ]}
+                  />
                 </div>
 
                 {/* Tipo de Empreendimento */}
-                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
-                  <label htmlFor="side-type" className="block text-xs font-bold text-[var(--ink-primary)]">
-                    Tipo de loteamento
-                  </label>
-                  <select
-                    id="side-type"
+                <div className="border-t border-[var(--border-subtle)] pt-4">
+                  <CustomSelect
+                    label="Tipo de loteamento"
                     value={devTypeFilter}
-                    onChange={(e) => setDevTypeFilter(e.target.value as DevelopmentType | "all")}
-                    className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="all">Todos os tipos</option>
-                    {Object.entries(DEVELOPMENT_TYPE_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setDevTypeFilter(val as DevelopmentType | "all")}
+                    options={[
+                      { value: "all", label: "Todos os tipos" },
+                      ...Object.entries(DEVELOPMENT_TYPE_LABELS).map(([k, label]) => ({
+                        value: k,
+                        label,
+                      })),
+                    ]}
+                  />
                 </div>
 
                 {/* Infraestrutura */}
