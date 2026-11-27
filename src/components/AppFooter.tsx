@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { HouseLine } from "@phosphor-icons/react/dist/ssr";
+import { BrandLogo } from "@/components/BrandLogo";
 
 const NAVIGATION_LINKS = [
   { href: "/", label: "Início" },
@@ -30,19 +30,9 @@ export function AppFooter() {
           <div className="space-y-4 lg:col-span-6">
             <Link
               href="/"
-              className="inline-flex items-center gap-3 text-white transition-opacity duration-200 hover:opacity-90"
+              className="inline-flex items-center text-white transition-opacity duration-200 hover:opacity-90"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/5 text-[var(--accent-cyan)]">
-                <HouseLine size={18} weight="regular" aria-hidden="true" />
-              </span>
-              <div>
-                <span className="block text-base font-semibold tracking-tight">
-                  novo lar
-                </span>
-                <span className="block text-xs text-white/65">
-                  A Jornada para o seu novo lar no campo
-                </span>
-              </div>
+              <BrandLogo size={36} showSubtitleOnMobile />
             </Link>
 
             <p className="max-w-[54ch] text-sm leading-relaxed text-white/75">

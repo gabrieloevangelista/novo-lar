@@ -13,6 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
 import { computeJourneyProgress } from "@/lib/journeyEngine";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export function AppHeader() {
   const pathname = usePathname();
@@ -35,19 +36,9 @@ export function AppHeader() {
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex min-w-0 items-center gap-3 text-[var(--ink-inverse)] transition-opacity duration-200 hover:opacity-90"
+          className="flex min-w-0 items-center text-[var(--ink-inverse)] transition-opacity duration-200 hover:opacity-90"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/5 text-[var(--accent-cyan)]">
-            <HouseLine size={18} weight="regular" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <span className="block truncate text-base font-semibold tracking-tight">
-              novo lar
-            </span>
-            <span className="hidden truncate text-[11px] text-white/65 sm:block">
-              A Jornada para o seu novo lar no campo
-            </span>
-          </div>
+          <BrandLogo size={34} />
         </Link>
 
         <nav aria-label="Navegação principal" className="hidden items-center gap-2 lg:flex">

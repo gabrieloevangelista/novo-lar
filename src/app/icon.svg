@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#182932"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#5CD5D9" stroke-opacity="0.22" stroke-width="1.5"/>
+  <!-- Architectural roofline + walls -->
+  <path
+    d="M14 31.5L32 16L50 31.5"
+    stroke="#FFFFFF"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M20 27.5V47H44V27.5"
+    stroke="#FFFFFF"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Journey pathway & doorway in Revo cyan -->
+  <path
+    d="M28 47V36.5C28 34.8431 29.3431 33.5 31 33.5H33C34.6569 33.5 36 34.8431 36 36.5V47"
+    stroke="#5CD5D9"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="32" cy="25.5" r="2.2" fill="#5CD5D9"/>
+</svg>

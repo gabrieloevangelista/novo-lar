@@ -21,6 +21,12 @@ export const metadata: Metadata = {
   title: "Novo Lar | A Jornada para o seu novo lar no campo",
   description:
     "A Jornada para o seu novo lar no campo: plataforma de viabilização da construção, da captação do recurso e definição do terreno até a conexão com os construtores.",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.svg",
+  },
 };
 
 export const viewport: Viewport = {
