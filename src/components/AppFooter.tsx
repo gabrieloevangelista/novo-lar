@@ -17,6 +17,7 @@ const REGION_LINKS = [
   { href: "/terrenos?regiao=jundiai-e-itupeva", label: "Jundiaí e Itupeva" },
   { href: "/terrenos?regiao=sorocaba-e-regiao", label: "Sorocaba e Região" },
   { href: "/terrenos?regiao=atibaia-e-regiao", label: "Atibaia e Bragança" },
+  { href: "/terrenos?regiao=alphaville-sp", label: "Alphaville em SP" },
 ];
 
 export function AppFooter() {

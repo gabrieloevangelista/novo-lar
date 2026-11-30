@@ -1,3 +1,5 @@
+import { ALPHAVILLE_SP_RESIDENTIALS } from "@/lib/alphavilleCatalog";
+
 export type LandStandard =
   | "padrao"
   | "medio"
@@ -765,4 +767,22 @@ export const RESIDENTIAL_OPTIONS: ResidentialOption[] = [
     groupLabel: "Ultra Luxo",
     highlight: "Condomínio de campo de ultra luxo na região bragantina",
   },
+
+  // =========================================================================
+  // ALPHAVILLE EM SP
+  // =========================================================================
+  ...ALPHAVILLE_SP_RESIDENTIALS.filter(
+    (item) => !["itu", "sorocaba", "campinas"].includes(item.slug)
+  ).map(
+    (item): ResidentialOption => ({
+      id: `alt-alphaville-${item.slug}`,
+      name: item.name,
+      city: item.city,
+      state: "SP",
+      standard: "alto",
+      group: "alto",
+      groupLabel: "Alto Padrão",
+      highlight: item.highlight,
+    })
+  ),
 ];

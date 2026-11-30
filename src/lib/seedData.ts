@@ -1,3 +1,4 @@
+import { ALPHAVILLE_SP_RESIDENTIALS, ALPHAVILLE_WEBSITE } from "@/lib/alphavilleCatalog";
 import type {
   CommercialStatus,
   ContractStatus,
@@ -107,6 +108,26 @@ export const INITIAL_REGIONS: Region[] = [
     cities: ["Paranapanema", "Itaí", "Avaré"],
     isPriority: true,
     displayOrder: 8,
+    active: true,
+  },
+  {
+    id: "reg-alphaville",
+    slug: "alphaville-sp",
+    name: "Alphaville em SP",
+    description:
+      "Todos os residenciais Alphaville no estado de São Paulo: Barueri, Santana de Parnaíba, Campinas, Itu, Sorocaba, Votorantim, Piracicaba e Ribeirão Preto.",
+    cities: [
+      "Barueri",
+      "Santana de Parnaíba",
+      "Campinas",
+      "Itu",
+      "Sorocaba",
+      "Votorantim",
+      "Piracicaba",
+      "Ribeirão Preto",
+    ],
+    isPriority: true,
+    displayOrder: 9,
     active: true,
   },
 ];
@@ -1836,7 +1857,49 @@ const DEVELOPMENT_SPECS_BY_ID: Record<
   "dev-vivejo-atibaia": { landStandard: "medio", minLotAreaM2: 300, maxLotAreaM2: 450 },
 };
 
-export const INITIAL_DEVELOPMENTS: Development[] = BASE_DEVELOPMENTS.map((dev) => {
+// Alphaville Campinas e Sorocaba já existem em BASE_DEVELOPMENTS (dados reais já validados)
+const ALPHAVILLE_DEVELOPMENTS: Development[] = ALPHAVILLE_SP_RESIDENTIALS.filter(
+  (item) => !["campinas", "sorocaba"].includes(item.slug)
+).map((item) => ({
+  id: `dev-alphaville-${item.slug}`,
+  slug: `alphaville-${item.slug}`,
+  name: item.name,
+  description: `${item.name}, em ${item.city}/SP, residencial do portfólio Alphaville Urbanismo. Metragens, disponibilidade e condições comerciais sob consulta.`,
+  regionId: "reg-alphaville",
+  city: item.city,
+  state: "SP",
+  address: `${item.city}, SP`,
+  distanceFromSpKm: null,
+  highwayAccess: [],
+  developerName: "Alphaville Urbanismo",
+  commercialContactName: "Atendimento Imobiliário",
+  commercialPhone: "",
+  commercialWhatsapp: "",
+  website: ALPHAVILLE_WEBSITE,
+  developmentType: "condominio_fechado" as const,
+  landStandard: "alto" as const,
+  commercialStatus: "sob_consulta" as const,
+  isNew: false,
+  priceConfirmed: false,
+  startingPrice: null,
+  minLotAreaM2: null,
+  maxLotAreaM2: null,
+  paymentConditions: [],
+  paymentSummary: "Condições comerciais sob consulta.",
+  infrastructure: ["Portaria", "Segurança", "Área de lazer", "Áreas verdes"],
+  referencePoints: [item.highlight],
+  documentationReference: "Em validação cadastral.",
+  galleryImages: [],
+  videoUrls: [],
+  isFeaturedLaunch: false,
+  isActive: true,
+  lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+}));
+
+export const INITIAL_DEVELOPMENTS: Development[] = [
+  ...BASE_DEVELOPMENTS,
+  ...ALPHAVILLE_DEVELOPMENTS,
+].map((dev) => {
   const spec = DEVELOPMENT_SPECS_BY_ID[dev.id];
   if (!spec) return dev;
   return {
