@@ -20,6 +20,12 @@ import type {
   TechnicalEvalStatus,
 } from "@/types/platform";
 
+const OWNERSHIP_LABELS = {
+  JA_POSSUI: "Já possui terreno",
+  INTERESSE_CATALOGO: "Interesse no catálogo",
+  EM_BUSCA_DE_TERRENO: "Em busca de terreno",
+} as const;
+
 export function AdminLeadsTab() {
   const {
     journeys,
@@ -200,7 +206,10 @@ export function AdminLeadsTab() {
                 <div>
                   <p className="font-bold text-[var(--ink-primary)]">Terreno e Histórico Imobiliário</p>
                   <p className="mt-1 text-[var(--ink-secondary)]">
-                    Situação: {selectedLead.land.ownershipStatus || "Não definida"}
+                    Situação:{" "}
+                    {selectedLead.land.ownershipStatus
+                      ? OWNERSHIP_LABELS[selectedLead.land.ownershipStatus]
+                      : "Não definida"}
                   </p>
                   {selectedLead.land.city && (
                     <p className="text-[var(--ink-secondary)]">
@@ -462,15 +471,6 @@ export function AdminLeadsTab() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--ink-primary)]">Gestão de Leads</h2>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            Clique em um cliente para abrir a ficha completa, avaliar etapas 11 a 13 e publicar propostas.
-          </p>
-        </div>
-      </div>
-
       {/* Filtros */}
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--border-subtle)] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <input
@@ -549,19 +549,21 @@ export function AdminLeadsTab() {
                   </p>
                 </td>
                 <td className="px-3 py-3">
-                  {j.financial.modality ? FINANCIAL_MODALITY_LABELS[j.financial.modality] : "Não informado"}
+                  {j.financial.modality ? FINANCIAL_MODALITY_LABELS[j.financial.modality] : "—"}
                 </td>
-                <td className="px-3 py-3">{j.land.ownershipStatus || "Não informado"}</td>
-                <td className="px-3 py-3">{j.land.city || j.land.preferredRegion || "Não informado"}</td>
                 <td className="px-3 py-3">
-                  {j.land.maxBudget ? formatCurrencyBRL(j.land.maxBudget) : "Não informado"}
+                  {j.land.ownershipStatus ? OWNERSHIP_LABELS[j.land.ownershipStatus] : "—"}
+                </td>
+                <td className="px-3 py-3">{j.land.city || j.land.preferredRegion || "—"}</td>
+                <td className="px-3 py-3">
+                  {j.land.maxBudget ? formatCurrencyBRL(j.land.maxBudget) : "—"}
                 </td>
                 <td className="px-3 py-3">
                   {j.projects.hasProject === true
                     ? `${j.projects.files.length} arq.`
                     : j.projects.hasProject === false
                       ? "Sem projeto"
-                      : "Não informado"}
+                      : "—"}
                 </td>
                 <td className="px-3 py-3">{formatDateBR(j.schedulePlan.desiredStartDate)}</td>
                 <td className="px-3 py-3 font-mono font-bold">

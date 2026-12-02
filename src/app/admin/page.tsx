@@ -191,7 +191,7 @@ export default function AdminPage() {
         {
           id: "leads",
           label: "Gestão de Leads",
-          subtitle: "Dossiês de clientes, avaliação técnica, propostas e contratação",
+          subtitle: "Clique em um cliente para abrir a ficha, avaliar etapas 11 a 13 e publicar propostas",
           icon: Users,
           badge: journeys.length,
         },
@@ -468,29 +468,14 @@ export default function AdminPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
-            <span
-              className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold sm:inline-flex ${
-                databaseMode
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-amber-200 bg-amber-50 text-amber-800"
-              }`}
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:bg-[var(--surface-canvas)] lg:hidden"
             >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  databaseMode ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              {databaseMode ? "Neon PostgreSQL" : "Persistência Local"}
-            </span>
-
-            <button
-              type="button"
-              onClick={logoutAdmin}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:bg-[var(--surface-canvas)]"
-            >
-              <SignOut size={14} aria-hidden="true" />
-              <span className="hidden sm:inline">Sair</span>
-            </button>
+              <ArrowSquareOut size={14} aria-hidden="true" />
+              Site
+            </Link>
           </div>
         </header>
 

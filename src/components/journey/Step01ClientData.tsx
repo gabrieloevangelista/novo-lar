@@ -6,7 +6,7 @@ import { usePlatform } from "@/context/PlatformContext";
 import { isValidCpfCnpj, maskCpfCnpjBR, maskPhoneBR } from "@/lib/integrations";
 
 export function Step01ClientData() {
-  const { activeJourney, updateActiveJourney, goToStep } = usePlatform();
+  const { activeJourney, updateActiveJourney, consolidateActiveJourney } = usePlatform();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { fullName, email, whatsapp, document = "", constructionPurpose = "" } =
@@ -81,11 +81,12 @@ export function Step01ClientData() {
       return;
     }
 
+    // Lead que já entrou em contato antes retoma a jornada existente, sem duplicar
+    consolidateActiveJourney();
     updateActiveJourney(
-      (prev) => ({ ...prev, currentStep: 2 }),
+      (prev) => ({ ...prev, currentStep: Math.max(prev.currentStep, 2) }),
       `Concluiu identificação pessoal (Etapa 01 - objetivo: ${constructionPurpose})`
     );
-    goToStep(2);
   };
 
   const docDigits = document.replace(/\D/g, "").length;

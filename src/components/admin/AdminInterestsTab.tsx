@@ -11,14 +11,6 @@ export function AdminInterestsTab() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-bold text-[var(--ink-primary)]">
-          Gestão dos Interesses Imobiliários
-        </h2>
-        <p className="text-xs text-[var(--ink-secondary)]">
-          Acompanhe solicitações de informações, visitas e direcione cada lead ao parceiro responsável.
-        </p>
-      </div>
 
       {purchaseInterests.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white p-8 text-center text-xs text-[var(--ink-secondary)]">

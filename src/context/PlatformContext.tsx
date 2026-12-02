@@ -23,6 +23,7 @@ import {
   INITIAL_TECHNICAL_PARTNERS,
 } from "@/lib/seedData";
 import { createEmptyJourney, generateProtocol } from "@/lib/journeyEngine";
+import { dedupeJourneys, sameLead } from "@/lib/leads";
 
 function postJson(url: string, body: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") {
   fetch(url, {
@@ -77,6 +78,7 @@ interface PlatformContextValue {
   goToStep: (stepNumber: number) => void;
   submitActiveJourney: () => string;
   startNewJourney: () => void;
+  consolidateActiveJourney: () => void;
   resumeJourneyByProtocol: (protocol: string) => boolean;
   recordDevelopmentView: (developmentId: string) => void;
   toggleFavoriteLot: (lotId: string) => void;
@@ -282,6 +284,20 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     );
   }, [state.journeys, state.activeJourneyId]);
 
+  const { journeys: uniqueJourneys, aliasMap } = useMemo(
+    () => dedupeJourneys(state.journeys),
+    [state.journeys]
+  );
+
+  const exposedInterests = useMemo(
+    () =>
+      state.purchaseInterests.map((item) => {
+        const keeperId = aliasMap.get(item.journeyId);
+        return keeperId ? { ...item, journeyId: keeperId } : item;
+      }),
+    [state.purchaseInterests, aliasMap]
+  );
+
   const appendLog = (
     journey: ClientJourneyRecord,
     actorType: ActivityLog["actorType"],
@@ -393,6 +409,47 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       }),
     }));
     return protocol;
+  };
+
+  /**
+   * Se a pessoa já entrou em contato antes (mesmo CPF/CNPJ, e-mail ou telefone),
+   * reaproveita a jornada existente em vez de criar um lead duplicado.
+   */
+  const consolidateActiveJourney = () => {
+    setState((prev) => {
+      const current = prev.journeys.find((j) => j.id === prev.activeJourneyId);
+      if (!current) return prev;
+      const match = prev.journeys.find(
+        (j) => j.id !== current.id && sameLead(j.client, current.client)
+      );
+      if (!match) return prev;
+
+      const now = new Date().toISOString();
+      const pick = <T,>(fresh: T | undefined, saved: T): T =>
+        fresh !== undefined && fresh !== null && String(fresh).trim() !== "" ? fresh : saved;
+
+      const mergedClient = {
+        ...match.client,
+        fullName: pick(current.client.fullName, match.client.fullName),
+        email: pick(current.client.email, match.client.email),
+        whatsapp: pick(current.client.whatsapp, match.client.whatsapp),
+        document: pick(current.client.document, match.client.document ?? ""),
+        constructionPurpose: pick(
+          current.client.constructionPurpose,
+          match.client.constructionPurpose ?? ""
+        ),
+      };
+
+      return {
+        ...prev,
+        activeJourneyId: match.id,
+        journeys: prev.journeys
+          .filter((j) => j.id !== current.id)
+          .map((j) =>
+            j.id === match.id ? { ...j, client: mergedClient, updatedAt: now } : j
+          ),
+      };
+    });
   };
 
   const startNewJourney = () => {
@@ -815,19 +872,20 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         hydrated,
         databaseMode,
         activeJourney,
-        journeys: state.journeys,
+        journeys: uniqueJourneys,
         regions: state.regions,
         developments: state.developments,
         lots: state.lots,
         realEstatePartners: state.realEstatePartners,
         financialConsultants: state.financialConsultants,
         technicalPartners: state.technicalPartners,
-        purchaseInterests: state.purchaseInterests,
+        purchaseInterests: exposedInterests,
         adminSession,
         updateActiveJourney,
         goToStep,
         submitActiveJourney,
         startNewJourney,
+        consolidateActiveJourney,
         resumeJourneyByProtocol,
         recordDevelopmentView,
         toggleFavoriteLot,

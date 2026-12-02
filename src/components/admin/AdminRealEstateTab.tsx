@@ -145,15 +145,7 @@ export function AdminRealEstateTab() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--ink-primary)]">
-            GESTÃO DE TERRENOS E EMPREENDIMENTOS
-          </h2>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            Cadastre regiões, empreendimentos, lotes, preços e disponibilidade sem alterar o código.
-          </p>
-        </div>
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={startNewDevelopment}
