@@ -9,6 +9,8 @@ import {
   CaretRight,
   ChartBar,
   Database,
+  Eye,
+  EyeSlash,
   Handshake,
   List,
   LockSimple,
@@ -48,6 +50,7 @@ export function AdminPanelView() {
     process.env.NEXT_PUBLIC_ADMIN_DEFAULT_EMAIL || "admin@lardossonhos.com.br"
   );
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -179,15 +182,26 @@ export function AdminPanelView() {
                 >
                   Senha
                 </label>
-                <input
-                  id="admin-pass"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-[var(--border-strong)] bg-white px-4 py-3 text-sm text-[var(--ink-primary)] outline-none transition focus:border-[#182932] focus:ring-2 focus:ring-[#182932]/10"
-                />
+                <div className="relative">
+                  <input
+                    id="admin-pass"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-[var(--border-strong)] bg-white py-3 pr-11 pl-4 text-sm text-[var(--ink-primary)] outline-none transition focus:border-[#182932] focus:ring-2 focus:ring-[#182932]/10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    title={showPassword ? "Ocultar senha" : "Ver senha"}
+                    className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--ink-muted)] transition hover:bg-slate-100 hover:text-[#182932]"
+                  >
+                    {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
 
               {loginError && (
@@ -286,8 +300,8 @@ export function AdminPanelView() {
         },
         {
           id: "parceiros",
-          label: "Parceiros e Consultores",
-          subtitle: "Corretores, consultores financeiros e equipe técnica parceira",
+          label: "Parceiros",
+          subtitle: "Cadastro unificado de arquitetura, engenharia, assessoria de capital, construtores e imobiliário",
           icon: UsersThree,
         },
       ],

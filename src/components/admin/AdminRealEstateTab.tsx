@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Trash } from "@phosphor-icons/react";
+import { CheckCircle, DownloadSimple, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
 import {
   COMMERCIAL_STATUS_LABELS,
@@ -48,6 +48,99 @@ export function AdminRealEstateTab() {
   const [lotPrice, setLotPrice] = useState("");
   const [lotTopo, setLotTopo] = useState("Plano");
   const [lotAvail, setLotAvail] = useState<LotAvailability>("disponivel");
+  const [bulkImportMsg, setBulkImportMsg] = useState<string | null>(null);
+
+  const handleDownloadDevCsvTemplate = () => {
+    const csv = [
+      "nome;cidade;estado;incorporadora;padrao;metragem_min;metragem_max;site_oficial;whatsapp_comercial",
+      "Residencial Exemplo;Itu;SP;Cyrela;alto;450;900;https://exemplo.com.br;(11) 99999-0000",
+    ].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "modelo-empreendimentos-novo-lar.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkDevCsvUpload = async (file: File | undefined) => {
+    if (!file) return;
+    const raw = (await file.text()).replace(/^\uFEFF/, "");
+    const lines = raw
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length <= 1) {
+      setBulkImportMsg("A planilha precisa conter cabeçalho e ao menos 1 empreendimento.");
+      return;
+    }
+    const sep = lines[0].includes(";") ? ";" : ",";
+    const now = new Date().toISOString();
+    let count = 0;
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(sep).map((c) => c.trim().replace(/^"|"$/g, ""));
+      const [name, city, state, developerName, rawStd, minM2, maxM2, website, whatsapp] = cols;
+      if (!name || !city) continue;
+      const stdNormalized = (rawStd || "").toLowerCase();
+      const landStandard: Development["landStandard"] =
+        stdNormalized === "ultra_luxo" ||
+        stdNormalized === "altissimo" ||
+        stdNormalized === "alto" ||
+        stdNormalized === "medio" ||
+        stdNormalized === "padrao"
+          ? stdNormalized
+          : "alto";
+
+      const matchedRegion =
+        regions.find((r) =>
+          r.cities.some((c) => c.toLowerCase() === city.toLowerCase())
+        ) || regions[0];
+
+      upsertDevelopment({
+        id: `dev-csv-${Date.now()}-${i}`,
+        slug: slugify(`${name}-${city}`),
+        name,
+        description: `Empreendimento residencial em ${city}/${state || "SP"} por ${developerName || "Loteadora parceira"}.`,
+        regionId: matchedRegion?.id || "reg-itu",
+        city,
+        state: state || "SP",
+        address: `${city}, ${state || "SP"}`,
+        distanceFromSpKm: null,
+        highwayAccess: [],
+        developerName: developerName || "A confirmar",
+        commercialContactName: "Corretor Responsável",
+        commercialPhone: whatsapp || "",
+        commercialWhatsapp: whatsapp || "",
+        website: website || undefined,
+        developmentType: "condominio_fechado",
+        landStandard,
+        commercialStatus: "em_comercializacao",
+        priceConfirmed: false,
+        startingPrice: null,
+        minLotAreaM2: minM2 ? Number(minM2) || null : null,
+        maxLotAreaM2: maxM2 ? Number(maxM2) || null : null,
+        paymentConditions: [],
+        paymentSummary: "Condições comerciais sob consulta.",
+        infrastructure: ["Portaria", "Segurança", "Áreas verdes", "Água e energia"],
+        referencePoints: [city],
+        documentationReference: "Importado via planilha administrativa.",
+        galleryImages: [],
+        videoUrls: [],
+        isFeaturedLaunch: false,
+        isActive: true,
+        lastCommercialUpdate: now,
+      });
+      count++;
+    }
+
+    setBulkImportMsg(
+      count > 0
+        ? `${count} empreendimento(s) importado(s) com sucesso pela planilha.`
+        : "Nenhuma linha válida encontrada (preencha ao menos nome e cidade)."
+    );
+  };
 
   const startNewDevelopment = () => {
     const now = new Date().toISOString();
@@ -154,7 +247,38 @@ export function AdminRealEstateTab() {
           <Plus size={15} weight="bold" aria-hidden="true" />
           Novo Empreendimento
         </button>
+        <button
+          type="button"
+          onClick={handleDownloadDevCsvTemplate}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:border-[#182932]"
+        >
+          <DownloadSimple size={15} aria-hidden="true" />
+          Modelo (.csv)
+        </button>
+        <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#182932] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#101d24]">
+          <UploadSimple size={15} aria-hidden="true" />
+          <span>Importar em massa (.csv)</span>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) => {
+              void handleBulkDevCsvUpload(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+            className="sr-only"
+          />
+        </label>
       </div>
+
+      {bulkImportMsg && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800"
+        >
+          <CheckCircle size={16} weight="fill" aria-hidden="true" />
+          <span>{bulkImportMsg}</span>
+        </div>
+      )}
 
       {/* Formulário de Empreendimento */}
       {editingDev && (

@@ -163,7 +163,8 @@ export interface TechnicalPartner {
     | "Engenheiro Estrutural"
     | "Projetista Hidráulico"
     | "Projetista Elétrico"
-    | "Designer de Interiores";
+    | "Designer de Interiores"
+    | "Construtor / Construtora";
   presentation: string;
   portfolioUrl?: string;
   photoOrLogoUrl?: string;
@@ -280,6 +281,8 @@ export interface AppointmentRecord {
 export interface ProposalRecord {
   id: string;
   version: number;
+  partnerName?: string;
+  executionTimeframe?: string;
   status: ProposalStatus;
   amount: number | null;
   responsible: string;
@@ -287,6 +290,9 @@ export interface ProposalRecord {
   pdfFileName?: string;
   pdfDataUrl?: string;
   proposalDate: string;
+  selectedByClient?: boolean;
+  selectedAt?: string | null;
+  declineReason?: string;
   createdAt: string;
 }
 
@@ -433,6 +439,5 @@ export const JOURNEY_STEPS_META: JourneyStepMeta[] = [
   { number: 9, shortTitle: "Revisão", title: "Revisão das Informações e LGPD", phase: "planejamento" },
   { number: 10, shortTitle: "Envio dos Dados", title: "Protocolo e Envio dos Dados", phase: "comercial" },
   { number: 11, shortTitle: "Avaliação Técnica", title: "Avaliação Técnica", phase: "comercial" },
-  { number: 12, shortTitle: "Proposta Comercial", title: "Proposta Comercial", phase: "comercial" },
-  { number: 13, shortTitle: "Contratação", title: "Contratação e Início do Lar", phase: "comercial" },
+  { number: 12, shortTitle: "Propostas", title: "Propostas e Conclusão", phase: "comercial" },
 ];

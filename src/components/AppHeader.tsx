@@ -101,7 +101,7 @@ export function AppHeader() {
               className="hidden items-center gap-2 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:border-[var(--accent-cyan)] hover:text-[var(--accent-cyan)] sm:inline-flex"
             >
               <span>
-                Etapa {String(progress.currentStep).padStart(2, "0")}/13
+                Etapa {String(Math.min(12, progress.currentStep)).padStart(2, "0")}/12
               </span>
               <span className="font-mono text-[var(--accent-cyan)]">
                 {progress.percentComplete}%

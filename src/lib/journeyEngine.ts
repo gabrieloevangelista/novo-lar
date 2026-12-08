@@ -261,10 +261,12 @@ export function computeJourneyProgress(j: ClientJourneyRecord): JourneyProgressS
       statusSummary = "Disponível para preenchimento.";
     }
 
-    // Se o contrato foi concluído, a etapa 13 aparece concluída mesmo se for a selecionada
-    if (n === 13 && s13) {
+    const hasChosenProposal = j.proposals.some((p) => p.selectedByClient);
+
+    // Se o cliente já escolheu a proposta na Etapa 12, a jornada é concluída
+    if (n === 12 && hasChosenProposal) {
       status = "concluida";
-      statusSummary = "Contratado! Seu lar dos sonhos começa aqui.";
+      statusSummary = "Proposta escolhida! Aguarde o contato do parceiro.";
     }
 
     return {
@@ -272,7 +274,7 @@ export function computeJourneyProgress(j: ClientJourneyRecord): JourneyProgressS
       shortTitle: meta.shortTitle,
       title: meta.title,
       status,
-      isReallyCompleted: isRealDone,
+      isReallyCompleted: n === 12 ? hasChosenProposal : isRealDone,
       isPendingAttention,
       lockReason: unlock.unlocked ? undefined : unlock.reason,
       statusSummary,
@@ -280,8 +282,11 @@ export function computeJourneyProgress(j: ClientJourneyRecord): JourneyProgressS
     };
   });
 
-  const completedCount = steps.filter((s) => s.isReallyCompleted).length;
-  const percentComplete = Math.round((completedCount / 13) * 100);
+  const hasChosenProposal = j.proposals.some((p) => p.selectedByClient);
+  const completedCount = hasChosenProposal
+    ? 12
+    : steps.filter((s) => s.isReallyCompleted).length;
+  const percentComplete = hasChosenProposal ? 100 : Math.round((completedCount / 12) * 100);
   const pendingSteps = steps.filter((s) => !s.isReallyCompleted);
 
   const nextStepObj =
@@ -290,8 +295,8 @@ export function computeJourneyProgress(j: ClientJourneyRecord): JourneyProgressS
     steps.find((s) => s.status === "aguardando_cliente") ||
     steps.find((s) => s.status === "em_analise");
 
-  const nextActivity = s13
-    ? "Seu Lar dos Sonhos começa aqui!"
+  const nextActivity = hasChosenProposal
+    ? "Proposta escolhida! Aguarde o contato da nossa equipe."
     : nextStepObj
       ? `Etapa ${String(nextStepObj.stepNumber).padStart(2, "0")}: ${nextStepObj.title}`
       : "Avançar na jornada";
@@ -299,9 +304,9 @@ export function computeJourneyProgress(j: ClientJourneyRecord): JourneyProgressS
   return {
     steps,
     completedCount,
-    totalSteps: 13,
+    totalSteps: 12,
     percentComplete,
-    currentStep: j.currentStep,
+    currentStep: Math.min(12, j.currentStep),
     nextActivity,
     pendingSteps,
   };

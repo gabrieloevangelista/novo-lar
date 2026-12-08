@@ -17,10 +17,26 @@ import { findOpenJourneyForClient } from "@/lib/leads";
 const SUBSTEP_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const TOTAL_SUBSTEPS = 7;
 
+const PROFESSION_OPTIONS = [
+  "Empresário(a) / Sócio(a)",
+  "Executivo(a) / Diretor(a)",
+  "Médico(a) / Área da Saúde",
+  "Engenheiro(a) / Arquiteto(a)",
+  "Advogado(a) / Área Jurídica",
+  "Tecnologia / TI",
+  "Agronegócio / Produtor Rural",
+  "Servidor(a) Público(a)",
+  "Profissional Liberal / Autônomo(a)",
+  "Investidor(a) / Mercado Financeiro",
+  "Outro",
+];
+
 const FAMILY_INCOME_OPTIONS = [
-  "Até R$ 15.000/mês",
-  "R$ 15.000 a R$ 30.000/mês",
-  "R$ 30.000 a R$ 60.000/mês",
+  "Até R$ 5.000/mês",
+  "R$ 5.000 a R$ 10.000/mês",
+  "R$ 10.000 a R$ 20.000/mês",
+  "R$ 20.000 a R$ 35.000/mês",
+  "R$ 35.000 a R$ 60.000/mês",
   "R$ 60.000 a R$ 100.000/mês",
   "Acima de R$ 100.000/mês",
   "Prefiro informar depois ao consultor",
@@ -63,6 +79,9 @@ export function Step01ClientData() {
   const [subStep, setSubStep] = useState<number>(isAlreadyComplete ? 6 : 0);
   const [subDir, setSubDir] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
+  const [customProfessionMode, setCustomProfessionMode] = useState<boolean>(
+    Boolean(profession && !PROFESSION_OPTIONS.includes(profession))
+  );
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -415,14 +434,66 @@ export function Step01ClientData() {
                   </p>
                 </div>
 
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={profession}
-                  onChange={(e) => handleFieldChange("profession", e.target.value)}
-                  placeholder="Ex: Empresário, Médico, Engenheiro, Executivo..."
-                  className="w-full border-b-2 border-[#c9d6dc] bg-transparent py-3 text-xl font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 transition-colors focus:border-[#182932] focus:outline-none sm:text-2xl"
-                />
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {PROFESSION_OPTIONS.map((option) => {
+                    const isOther = option === "Outro";
+                    const active = isOther
+                      ? customProfessionMode
+                      : !customProfessionMode && profession === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          if (isOther) {
+                            setCustomProfessionMode(true);
+                            if (PROFESSION_OPTIONS.includes(profession)) {
+                              handleFieldChange("profession", "");
+                            }
+                            window.setTimeout(() => inputRef.current?.focus(), 80);
+                          } else {
+                            setCustomProfessionMode(false);
+                            handleFieldChange("profession", option);
+                            setSubDir(1);
+                            window.setTimeout(() => setSubStep(5), 180);
+                          }
+                        }}
+                        aria-pressed={active}
+                        className={`flex items-center justify-between gap-2 rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition-all ${
+                          active
+                            ? "border-[#182932] bg-[#e6f7f8]/70 text-[#182932]"
+                            : "border-[#dce6ea] bg-white text-[var(--ink-primary)] hover:border-[#182932]/50 hover:bg-[#f7f9fa]"
+                        }`}
+                      >
+                        <span>{option}</span>
+                        {active && (
+                          <Check size={16} weight="bold" className="shrink-0 text-[#182932]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {customProfessionMode && (
+                  <div className="pt-2">
+                    <label
+                      htmlFor="custom-profession"
+                      className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]"
+                    >
+                      Informe sua profissão ou cargo:
+                    </label>
+                    <input
+                      id="custom-profession"
+                      ref={inputRef}
+                      type="text"
+                      value={profession}
+                      onChange={(e) => handleFieldChange("profession", e.target.value)}
+                      placeholder="Digite sua profissão..."
+                      className="w-full border-b-2 border-[#c9d6dc] bg-transparent py-2.5 text-lg font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 transition-colors focus:border-[#182932] focus:outline-none"
+                    />
+                  </div>
+                )}
               </div>
             )}
 

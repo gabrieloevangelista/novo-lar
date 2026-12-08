@@ -1,5 +1,115 @@
 import type { ClientJourneyRecord, PurchaseInterest } from "@/types/platform";
 
+export type LeadScoreTier = "quente" | "morno" | "aquecimento" | "frio";
+
+export interface LeadScoreResult {
+  score: number; // 0 a 100
+  tier: LeadScoreTier;
+  label: string;
+  badgeClass: string;
+  barClass: string;
+}
+
+/**
+ * Calcula pontuação de qualificação do lead (0 a 100 pontos) conforme
+ * completude da jornada, profissão, renda, terreno, projeto e agendamento.
+ */
+export function computeLeadScore(journey: ClientJourneyRecord): LeadScoreResult {
+  let pts = 0;
+
+  // Etapa 01 — Identificação e perfil (até 30 pts)
+  if (journey.client.fullName?.trim().length >= 3) pts += 5;
+  if ((journey.client.document || "").replace(/\D/g, "").length >= 11) pts += 5;
+  if (journey.client.email?.includes("@")) pts += 4;
+  if ((journey.client.whatsapp || "").replace(/\D/g, "").length >= 10) pts += 5;
+  if (journey.client.profession?.trim()) pts += 4;
+  if (journey.client.familyIncome?.trim()) pts += 4;
+  if (journey.client.constructionPurpose) pts += 3;
+
+  // Etapa 02 — Estrutura financeira (até 18 pts)
+  if (journey.financial.modality) pts += 12;
+  if (
+    journey.financial.approximateAmount ||
+    Object.keys(journey.financial.answers || {}).length > 0
+  ) {
+    pts += 6;
+  }
+
+  // Etapa 03 — Terreno (até 16 pts)
+  if (journey.land.ownershipStatus) pts += 10;
+  if (
+    journey.land.city ||
+    journey.land.preferredRegion ||
+    journey.land.favoriteDevelopmentIds.length > 0 ||
+    journey.land.viewedDevelopmentIds.length > 0
+  ) {
+    pts += 6;
+  }
+
+  // Etapa 04 — Arquitetura / Projetos (até 12 pts)
+  if (journey.projects.hasProject !== null) pts += 6;
+  if (
+    journey.projects.files.length > 0 ||
+    journey.projects.requestedTechnicalPartnerIds.length > 0
+  ) {
+    pts += 6;
+  }
+
+  // Etapas 05 a 08 — Entrada, Cronograma, Mídia e Agendamento (até 16 pts)
+  if (
+    journey.downPayment.method ||
+    journey.downPayment.percentage ||
+    journey.downPayment.approximateAmount
+  ) {
+    pts += 5;
+  }
+  if (journey.schedulePlan.desiredStartDate || journey.schedulePlan.constructionDuration) {
+    pts += 4;
+  }
+  if (journey.landMedia.length > 0) pts += 3;
+  if (journey.appointments.length > 0) pts += 4;
+
+  // Envio formal da jornada (8 pts)
+  if (journey.submittedAt) pts += 8;
+
+  const score = Math.min(100, Math.max(0, pts));
+
+  if (score >= 75) {
+    return {
+      score,
+      tier: "quente",
+      label: "Quente",
+      badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-800",
+      barClass: "bg-emerald-500",
+    };
+  }
+  if (score >= 50) {
+    return {
+      score,
+      tier: "morno",
+      label: "Morno",
+      badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+      barClass: "bg-amber-400",
+    };
+  }
+  if (score >= 25) {
+    return {
+      score,
+      tier: "aquecimento",
+      label: "Aquecimento",
+      badgeClass: "border-orange-200 bg-orange-50 text-orange-800",
+      barClass: "bg-orange-500",
+    };
+  }
+  return {
+    score,
+    tier: "frio",
+    label: "Frio",
+    badgeClass: "border-red-200 bg-red-50 text-red-700",
+    barClass: "bg-red-500",
+  };
+}
+
 export type ClientIdentity = Pick<
   ClientJourneyRecord["client"],
   "document" | "email" | "whatsapp"

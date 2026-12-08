@@ -44,18 +44,23 @@ export default function JornadaPage() {
     }
   }, [activeJourney.currentStep, prefersReduced]);
 
+  const clampedStep = Math.min(12, activeJourney.currentStep);
   const progress = computeJourneyProgress(activeJourney);
+  const hasChosenProposal = activeJourney.proposals.some((p) => p.selectedByClient);
+  const barPercent = hasChosenProposal
+    ? 100
+    : Math.max(progress.percentComplete, Math.round((clampedStep / 12) * 100));
   const currentMeta =
-    JOURNEY_STEPS_META.find((s) => s.number === activeJourney.currentStep) ||
+    JOURNEY_STEPS_META.find((s) => s.number === clampedStep) ||
     JOURNEY_STEPS_META[0];
 
-  const canGoPrev = activeJourney.currentStep > 1;
-  const nextStepNumber = activeJourney.currentStep + 1;
+  const canGoPrev = clampedStep > 1;
+  const nextStepNumber = clampedStep + 1;
   const nextStepState = progress.steps.find((s) => s.stepNumber === nextStepNumber);
-  const canGoNext = Boolean(nextStepState?.canNavigate);
+  const canGoNext = clampedStep < 12 && Boolean(nextStepState?.canNavigate);
 
   const renderActiveStep = () => {
-    switch (activeJourney.currentStep) {
+    switch (clampedStep) {
       case 1:
         return <Step01ClientData />;
       case 2:
@@ -80,8 +85,6 @@ export default function JornadaPage() {
         return <Steps10To13Status stepNumber={11} />;
       case 12:
         return <Steps10To13Status stepNumber={12} />;
-      case 13:
-        return <Steps10To13Status stepNumber={13} />;
       default:
         return <Step01ClientData />;
     }
@@ -107,7 +110,7 @@ export default function JornadaPage() {
 
           <div className="hidden items-center gap-2 text-xs text-[var(--ink-muted)] md:flex">
             <span className="font-mono font-semibold text-[#182932]">
-              {String(activeJourney.currentStep).padStart(2, "0")} / 13
+              {String(clampedStep).padStart(2, "0")} / 12
             </span>
             <span>•</span>
             <span className="font-medium text-[var(--ink-secondary)]">
@@ -123,7 +126,7 @@ export default function JornadaPage() {
             <Compass size={15} weight="duotone" aria-hidden="true" />
             <span>Mapa</span>
             <span className="rounded-full bg-[#e6f7f8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#182932]">
-              {progress.percentComplete}%
+              {barPercent}%
             </span>
           </button>
         </div>
@@ -131,7 +134,7 @@ export default function JornadaPage() {
         {/* Barra de progresso contínua no topo (assinatura Typeform) */}
         <div
           role="progressbar"
-          aria-valuenow={progress.percentComplete}
+          aria-valuenow={barPercent}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label="Progresso da jornada"
@@ -140,7 +143,7 @@ export default function JornadaPage() {
           <motion.div
             className="h-full bg-gradient-to-r from-[#182932] to-[#34b3b8]"
             initial={false}
-            animate={{ width: `${Math.max(7, progress.percentComplete)}%` }}
+            animate={{ width: `${Math.max(8, barPercent)}%` }}
             transition={{ duration: 0.45, ease: TYPEFORM_EASE }}
           />
         </div>
@@ -184,7 +187,7 @@ export default function JornadaPage() {
         <div className="fixed right-4 bottom-4 z-30 flex items-center gap-2 sm:right-6 sm:bottom-6">
           <div className="hidden items-center gap-2 rounded-xl border border-[#dce6ea] bg-white/95 px-3 py-2 text-[11px] text-[var(--ink-muted)] shadow-sm backdrop-blur sm:flex">
             <span className="font-mono font-semibold text-[#182932]">
-              {String(activeJourney.currentStep).padStart(2, "0")}/13
+              {String(clampedStep).padStart(2, "0")}/12
             </span>
             <span>{currentMeta.shortTitle}</span>
           </div>
@@ -193,7 +196,7 @@ export default function JornadaPage() {
             <button
               type="button"
               disabled={!canGoPrev}
-              onClick={() => canGoPrev && goToStep(activeJourney.currentStep - 1)}
+              onClick={() => canGoPrev && goToStep(clampedStep - 1)}
               aria-label="Etapa anterior"
               title="Etapa anterior"
               className="flex h-10 w-10 items-center justify-center transition-colors hover:bg-white/10 disabled:opacity-35"
@@ -219,7 +222,7 @@ export default function JornadaPage() {
         </div>
       )}
 
-      {/* Drawer lateral do Mapa da Jornada (13 estações) */}
+      {/* Drawer lateral do Mapa da Jornada (12 estações) */}
       <AnimatePresence>
         {mapDrawerOpen && (
           <>
@@ -233,7 +236,7 @@ export default function JornadaPage() {
               className="fixed inset-0 z-50 bg-[#182932]/45 backdrop-blur-[2px]"
             />
             <motion.aside
-              aria-label="Mapa completo das 13 etapas"
+              aria-label="Mapa completo das 12 etapas"
               initial={prefersReduced ? { opacity: 0 } : { x: "100%" }}
               animate={{ x: 0, opacity: 1 }}
               exit={prefersReduced ? { opacity: 0 } : { x: "100%" }}
