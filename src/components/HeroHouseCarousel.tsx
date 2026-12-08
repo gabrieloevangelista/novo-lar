@@ -16,11 +16,6 @@ const HERO_SLIDES: HeroSlide[] = [
     subtitle: "Vãos amplos e integração total com o jardim",
   },
   {
-    src: "/images/hero-casa-condominio-terrea.jpg",
-    title: "Casa Térrea Contemporânea",
-    subtitle: "Padrão Médio/Alto • Beiral amadeirado, esquadrias pretas e jardim frontal",
-  },
-  {
     src: "/images/hero-casa-minimalista.jpg",
     title: "Minimalismo Orgânico em Pedra e Vidro",
     subtitle: "Pedra Moledo, vidro piso-teto e piscina de borda infinita",

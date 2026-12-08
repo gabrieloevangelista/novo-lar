@@ -343,7 +343,11 @@ export function AdminPanelView() {
             : "w-[272px] -translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+        <div
+          className={`flex h-16 items-center border-b border-white/10 px-4 ${
+            sidebarCollapsed && !mobileMenuOpen ? "justify-center" : "justify-between"
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-2.5">
             {!sidebarCollapsed || mobileMenuOpen ? (
               <div className="flex min-w-0 flex-col">
@@ -364,20 +368,6 @@ export function AdminPanelView() {
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white lg:hidden"
           >
             <X size={18} />
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
-            title={sidebarCollapsed ? "Expandir menu" : "Recolher menu"}
-            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:border-[#5cd5d9]/40 hover:bg-white/10 hover:text-[#5cd5d9] lg:flex"
-          >
-            {sidebarCollapsed ? (
-              <CaretRight size={15} weight="bold" />
-            ) : (
-              <CaretLeft size={15} weight="bold" />
-            )}
           </button>
         </div>
 
@@ -515,6 +505,23 @@ export function AdminPanelView() {
               <SignOut size={16} aria-hidden="true" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+            title={sidebarCollapsed ? "Expandir menu" : "Recolher menu"}
+            className={`hidden w-full items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-[#5cd5d9]/40 hover:bg-white/10 hover:text-[#5cd5d9] lg:flex ${
+              sidebarCollapsed ? "justify-center px-2" : "justify-between"
+            }`}
+          >
+            {!sidebarCollapsed && <span>Recolher menu</span>}
+            {sidebarCollapsed ? (
+              <CaretRight size={15} weight="bold" aria-hidden="true" />
+            ) : (
+              <CaretLeft size={15} weight="bold" aria-hidden="true" />
+            )}
+          </button>
         </div>
       </aside>
 
