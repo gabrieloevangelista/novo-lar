@@ -12,8 +12,13 @@ interface HeroSlide {
 const HERO_SLIDES: HeroSlide[] = [
   {
     src: "/images/hero-casa-campo.jpg",
-    title: "Contemporânea em Concreto & Madeira",
+    title: "Contemporânea em Concreto e Madeira",
     subtitle: "Vãos amplos e integração total com o jardim",
+  },
+  {
+    src: "/images/hero-casa-condominio-terrea.jpg",
+    title: "Casa Térrea Contemporânea",
+    subtitle: "Padrão Médio/Alto • Beiral amadeirado, esquadrias pretas e jardim frontal",
   },
   {
     src: "/images/hero-casa-minimalista.jpg",
@@ -21,14 +26,29 @@ const HERO_SLIDES: HeroSlide[] = [
     subtitle: "Pedra Moledo, vidro piso-teto e piscina de borda infinita",
   },
   {
+    src: "/images/hero-casa-compacta-moderna.jpg",
+    title: "Casa Térrea Funcional",
+    subtitle: "Padrão Compacto • Projeto inteligente com sala elevada e garagem integrada",
+  },
+  {
     src: "/images/hero-casa-pavilhao.jpg",
     title: "Casa Térrea Pavilhonar",
     subtitle: "Estrutura leve em aço, brises de cumaru e luz natural",
   },
   {
+    src: "/images/hero-casa-sobrado-medio.jpg",
+    title: "Sobrado Contemporâneo",
+    subtitle: "Médio Padrão • Dois pavimentos, varanda em vidro e brises de madeira",
+  },
+  {
     src: "/images/sobre-lar-campo.jpg",
     title: "Refúgio no Interior Paulista",
     subtitle: "Arquitetura autoral planejada para o seu terreno",
+  },
+  {
+    src: "/images/hero-casa-alto-padrao-campo.jpg",
+    title: "Residência de Alto Padrão",
+    subtitle: "Alto Padrão • Pé-direito duplo, pedra natural e paisagismo tropical",
   },
 ];
 
