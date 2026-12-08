@@ -13,7 +13,6 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   axes: ["SOFT", "opsz"],
   variable: "--font-fraunces",
   display: "swap",
