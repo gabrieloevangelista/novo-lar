@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" fill="none">
+  <defs>
+    <linearGradient id="sheen-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="50%" stop-color="#5CD5D9" stop-opacity="1"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <animate attributeName="x1" values="-120%;120%" dur="3.6s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="-20%;220%" dur="3.6s" repeatCount="indefinite"/>
+    </linearGradient>
+    <style>
+      .bg { fill: #182932; }
+      .stroke-main { stroke: url(#sheen-grad); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
+      .stroke-sec { stroke: url(#sheen-grad); stroke-opacity: 0.88; stroke-width: 3.3; stroke-linecap: round; stroke-linejoin: round; }
+      .dot {
+        fill: #5CD5D9;
+        transform-origin: 127px 31.5px;
+        animation: breatheDot 2.8s ease-in-out infinite;
+      }
+      .halo {
+        fill: #5CD5D9;
+        transform-origin: 127px 31.5px;
+        animation: breatheHalo 2.8s ease-in-out infinite;
+      }
+      @keyframes breatheDot {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.22); }
+      }
+      @keyframes breatheHalo {
+        0%, 100% { transform: scale(0.8); opacity: 0.08; }
+        50% { transform: scale(2.1); opacity: 0.28; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot, .halo { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="360" height="120" rx="20" class="bg"/>
+  <g transform="translate(77, 38)">
+    <path class="stroke-main" d="M6 34V22.5C6 16.701 10.701 12 16.5 12C22.299 12 27 16.701 27 22.5V34"/>
+    <circle class="stroke-main" cx="46.5" cy="23.5" r="10.5"/>
+    <path class="stroke-main" d="M65.5 13.5L74.2 31.8C75.1 33.7 77.9 33.7 78.8 31.8L87.5 13.5"/>
+    <circle class="stroke-main" cx="106.5" cy="23.5" r="10.5"/>
+    <circle class="halo" cx="127" cy="31.5" r="5.5"/>
+    <circle class="dot" cx="127" cy="31.5" r="3"/>
+    <path class="stroke-sec" d="M140 8.5V28.5C140 31.8137 142.686 34.5 146 34.5"/>
+    <circle class="stroke-sec" cx="163" cy="24" r="9.8"/>
+    <path class="stroke-sec" d="M172.8 14.5V34"/>
+    <path class="stroke-sec" d="M185.5 34V22.5C185.5 16.701 190.201 12 196 12C198 12 199.8 12.55 201.3 13.5"/>
+  </g>
+</svg>

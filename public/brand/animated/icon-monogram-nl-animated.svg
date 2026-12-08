@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <style>
+      .bg { fill: #182932; }
+      .stroke-n {
+        stroke: #FFFFFF;
+        stroke-width: 7.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 120;
+        stroke-dashoffset: 120;
+        animation: drawN 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      .stroke-l {
+        stroke: #E2F1F3;
+        stroke-width: 5.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 80;
+        stroke-dashoffset: 80;
+        animation: drawL 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      .dot {
+        fill: #5CD5D9;
+        transform-origin: 48px 82px;
+        transform: scale(0);
+        animation: popDot 3.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+      }
+      @keyframes drawN {
+        0% { stroke-dashoffset: 120; }
+        26%, 78% { stroke-dashoffset: 0; }
+        94%, 100% { stroke-dashoffset: -120; }
+      }
+      @keyframes drawL {
+        0%, 14% { stroke-dashoffset: 80; }
+        38%, 78% { stroke-dashoffset: 0; }
+        94%, 100% { stroke-dashoffset: -80; }
+      }
+      @keyframes popDot {
+        0%, 24% { transform: scale(0); opacity: 0; }
+        38%, 78% { transform: scale(1); opacity: 1; }
+        90%, 100% { transform: scale(0); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .stroke-n, .stroke-l { stroke-dashoffset: 0; animation: none; }
+        .dot { transform: scale(1); animation: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="120" height="120" rx="32" class="bg"/>
+  <path class="stroke-n" d="M26 84V57C26 44.8497 35.8497 35 48 35C60.1503 35 70 44.8497 70 57V84"/>
+  <path class="stroke-l" d="M85 29V74C85 79.5228 89.4772 84 95 84"/>
+  <circle class="dot" cx="48" cy="82" r="5.6"/>
+</svg>

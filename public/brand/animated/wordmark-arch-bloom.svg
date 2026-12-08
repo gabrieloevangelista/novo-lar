@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" fill="none">
+  <defs>
+    <style>
+      .bg { fill: #182932; }
+      .stroke-main { stroke: #FFFFFF; stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
+      .stroke-sec { stroke: #E2F1F3; stroke-width: 3.3; stroke-linecap: round; stroke-linejoin: round; }
+      .arch-n {
+        transform: translateX(86px);
+        animation: slideArchLeft 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+      }
+      .arch-draw {
+        stroke-dasharray: 80;
+        stroke-dashoffset: 80;
+        animation: drawStroke 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+      }
+      .rest-word {
+        opacity: 0;
+        transform: translateX(-14px);
+        animation: bloomOut 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
+      }
+      .dot {
+        fill: #5CD5D9;
+        transform-origin: 127px 31.5px;
+        transform: scale(0);
+        animation: popDot 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.15s forwards;
+      }
+      @keyframes drawStroke {
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes slideArchLeft {
+        to { transform: translateX(0); }
+      }
+      @keyframes bloomOut {
+        to { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes popDot {
+        to { transform: scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .arch-n, .rest-word, .dot { animation: none; transform: none; opacity: 1; }
+        .arch-draw { animation: none; stroke-dashoffset: 0; }
+      }
+    </style>
+  </defs>
+
+  <rect width="360" height="120" rx="20" class="bg"/>
+  <g transform="translate(77, 38)">
+    <!-- O arco "n" nasce no centro e desliza para revelar o nome -->
+    <g class="arch-n">
+      <path class="stroke-main arch-draw" d="M6 34V22.5C6 16.701 10.701 12 16.5 12C22.299 12 27 16.701 27 22.5V34"/>
+    </g>
+    <g class="rest-word">
+      <circle class="stroke-main" cx="46.5" cy="23.5" r="10.5"/>
+      <path class="stroke-main" d="M65.5 13.5L74.2 31.8C75.1 33.7 77.9 33.7 78.8 31.8L87.5 13.5"/>
+      <circle class="stroke-main" cx="106.5" cy="23.5" r="10.5"/>
+      <path class="stroke-sec" d="M140 8.5V28.5C140 31.8137 142.686 34.5 146 34.5"/>
+      <circle class="stroke-sec" cx="163" cy="24" r="9.8"/>
+      <path class="stroke-sec" d="M172.8 14.5V34"/>
+      <path class="stroke-sec" d="M185.5 34V22.5C185.5 16.701 190.201 12 196 12C198 12 199.8 12.55 201.3 13.5"/>
+    </g>
+    <circle class="dot" cx="127" cy="31.5" r="3"/>
+  </g>
+</svg>

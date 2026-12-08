@@ -18,7 +18,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { AppHeader } from "@/components/AppHeader";
-import { BrandMark } from "@/components/BrandLogo";
+import { BrandLogo, BrandMark } from "@/components/BrandLogo";
 import { usePlatform } from "@/context/PlatformContext";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminLeadsTab } from "@/components/admin/AdminLeadsTab";
@@ -264,16 +264,15 @@ export default function AdminPage() {
         {/* Topo da Sidebar */}
         <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
           <div className="flex min-w-0 items-center gap-2.5">
-            <BrandMark size={36} />
-            {(!sidebarCollapsed || mobileMenuOpen) && (
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold tracking-tight text-white">
-                  novo lar
-                </p>
-                <p className="truncate font-mono text-[10px] uppercase tracking-wider text-[#5cd5d9]">
+            {(!sidebarCollapsed || mobileMenuOpen) ? (
+              <div className="flex min-w-0 flex-col">
+                <BrandLogo size={24} tone="light" />
+                <p className="mt-0.5 truncate font-mono text-[9.5px] uppercase tracking-widest text-[#5cd5d9]">
                   Painel Admin
                 </p>
               </div>
+            ) : (
+              <BrandMark size={34} variant="badge" animated />
             )}
           </div>
 

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export const metadata = {
   title: "Sobre | Novo Lar",
@@ -20,9 +21,9 @@ export default function SobrePage() {
           <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
               <div className="lg:col-span-6">
-                <p className="text-xs font-semibold text-[var(--ink-muted)]">
-                  Sobre a Novo Lar
-                </p>
+                <div className="mb-4">
+                  <BrandLogo size={28} tone="dark" />
+                </div>
                 <h1 className="mt-2 text-3xl font-normal tracking-tight text-[var(--ink-primary)] sm:text-5xl lg:leading-[1.12]">
                   Por que a Novo Lar nasceu.
                 </h1>

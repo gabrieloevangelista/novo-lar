@@ -36,9 +36,9 @@ export function AppHeader() {
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex min-w-0 items-center text-[var(--ink-inverse)] transition-opacity duration-200 hover:opacity-90"
+          className="flex min-w-0 items-center text-[var(--ink-inverse)] transition-opacity duration-200 hover:opacity-95"
         >
-          <BrandLogo size={34} />
+          <BrandLogo size={34} animated />
         </Link>
 
         <nav aria-label="Navegação principal" className="hidden items-center gap-2 lg:flex">

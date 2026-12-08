@@ -39,7 +39,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), "Inter", arial, sans-serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 }
 
@@ -58,6 +59,13 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-variation-settings: "SOFT" 100, "opsz" 48;
+    letter-spacing: -0.025em;
   }
 
   a[href],

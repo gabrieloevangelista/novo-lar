@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <style>
+      .arch-bg {
+        stroke: #182932;
+        stroke-opacity: 0.14;
+        stroke-width: 4.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .arch-trace {
+        stroke: #182932;
+        stroke-width: 4.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 42 54;
+        animation: traceLoop 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .dot {
+        fill: #189AA0;
+        transform-origin: 32px 46px;
+        animation: dotPulse 1.6s ease-in-out infinite;
+      }
+      @keyframes traceLoop {
+        0% { stroke-dashoffset: 96; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes dotPulse {
+        0%, 100% { transform: scale(0.85); opacity: 0.65; }
+        50% { transform: scale(1.2); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .arch-trace { stroke-dasharray: none; animation: none; }
+        .dot { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <path class="arch-bg" d="M16 48V29C16 20.1634 23.1634 13 32 13C40.8366 13 48 20.1634 48 29V48"/>
+  <path class="arch-trace" d="M16 48V29C16 20.1634 23.1634 13 32 13C40.8366 13 48 20.1634 48 29V48"/>
+  <circle class="dot" cx="32" cy="46" r="3.6"/>
+</svg>

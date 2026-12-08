@@ -33,7 +33,7 @@ export function AppFooter() {
               href="/"
               className="inline-flex items-center text-white transition-opacity duration-200 hover:opacity-90"
             >
-              <BrandLogo size={36} showSubtitleOnMobile />
+              <BrandLogo size={36} animated animationStyle="ambient" />
             </Link>
 
             <p className="max-w-[54ch] text-sm leading-relaxed text-white/75">
