@@ -86,11 +86,8 @@ export function isStep4Complete(j: ClientJourneyRecord): boolean {
 }
 
 export function isStep5Complete(j: ClientJourneyRecord): boolean {
-  return Boolean(
-    j.downPayment.method &&
-      j.downPayment.approximateAmount !== null &&
-      j.downPayment.approximateAmount >= 50000
-  );
+  const pct = j.downPayment.percentage ?? 0;
+  return Boolean(j.downPayment.method && pct > 0 && pct <= 100);
 }
 
 export function isStep6Complete(j: ClientJourneyRecord): boolean {

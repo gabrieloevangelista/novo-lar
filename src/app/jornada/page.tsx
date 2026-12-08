@@ -1,8 +1,16 @@
 "use client";
 
-import React from "react";
-import { AppHeader } from "@/components/AppHeader";
-import { AppFooter } from "@/components/AppFooter";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  ArrowLeft,
+  CaretDown,
+  CaretUp,
+  Compass,
+  X,
+} from "@phosphor-icons/react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { JourneyMap } from "@/components/JourneyMap";
 import { Step01ClientData } from "@/components/journey/Step01ClientData";
 import { Step02Financial } from "@/components/journey/Step02Financial";
@@ -15,9 +23,36 @@ import { Step08Appointment } from "@/components/journey/Step08Appointment";
 import { Step09Review } from "@/components/journey/Step09Review";
 import { Steps10To13Status } from "@/components/journey/Steps10To13Status";
 import { usePlatform } from "@/context/PlatformContext";
+import { computeJourneyProgress } from "@/lib/journeyEngine";
+import { JOURNEY_STEPS_META } from "@/types/platform";
+
+const TYPEFORM_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function JornadaPage() {
   const { hydrated, activeJourney, goToStep } = usePlatform();
+  const prefersReduced = useReducedMotion();
+  const [mapDrawerOpen, setMapDrawerOpen] = useState(false);
+
+  const prevStepRef = useRef(activeJourney.currentStep);
+  const [direction, setDirection] = useState<1 | -1>(1);
+
+  useEffect(() => {
+    if (activeJourney.currentStep !== prevStepRef.current) {
+      setDirection(activeJourney.currentStep > prevStepRef.current ? 1 : -1);
+      prevStepRef.current = activeJourney.currentStep;
+      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+    }
+  }, [activeJourney.currentStep, prefersReduced]);
+
+  const progress = computeJourneyProgress(activeJourney);
+  const currentMeta =
+    JOURNEY_STEPS_META.find((s) => s.number === activeJourney.currentStep) ||
+    JOURNEY_STEPS_META[0];
+
+  const canGoPrev = activeJourney.currentStep > 1;
+  const nextStepNumber = activeJourney.currentStep + 1;
+  const nextStepState = progress.steps.find((s) => s.stepNumber === nextStepNumber);
+  const canGoNext = Boolean(nextStepState?.canNavigate);
 
   const renderActiveStep = () => {
     switch (activeJourney.currentStep) {
@@ -53,30 +88,189 @@ export default function JornadaPage() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--surface-canvas)]">
-      <AppHeader />
+    <div className="relative flex min-h-[100dvh] flex-col bg-[#f7f9fa] text-[var(--ink-primary)]">
+      {/* Barra superior minimalista estilo Typeform */}
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              aria-label="Voltar ao início"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-white text-[var(--ink-secondary)] transition-colors hover:border-[#182932] hover:text-[#182932]"
+            >
+              <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+            </Link>
+            <Link href="/" className="inline-flex items-center">
+              <BrandLogo size={26} tone="dark" />
+            </Link>
+          </div>
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="hidden items-center gap-2 text-xs text-[var(--ink-muted)] md:flex">
+            <span className="font-mono font-semibold text-[#182932]">
+              {String(activeJourney.currentStep).padStart(2, "0")} / 13
+            </span>
+            <span>•</span>
+            <span className="font-medium text-[var(--ink-secondary)]">
+              {currentMeta.shortTitle}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMapDrawerOpen(true)}
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[var(--border-strong)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#182932] transition-colors hover:border-[#182932] hover:bg-[#182932] hover:text-white"
+          >
+            <Compass size={15} weight="duotone" aria-hidden="true" />
+            <span>Mapa</span>
+            <span className="rounded-full bg-[#e6f7f8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#182932]">
+              {progress.percentComplete}%
+            </span>
+          </button>
+        </div>
+
+        {/* Barra de progresso contínua no topo (assinatura Typeform) */}
+        <div
+          role="progressbar"
+          aria-valuenow={progress.percentComplete}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Progresso da jornada"
+          className="h-1 w-full bg-[#e6eef1]"
+        >
+          <motion.div
+            className="h-full bg-gradient-to-r from-[#182932] to-[#34b3b8]"
+            initial={false}
+            animate={{ width: `${Math.max(7, progress.percentComplete)}%` }}
+            transition={{ duration: 0.45, ease: TYPEFORM_EASE }}
+          />
+        </div>
+      </header>
+
+      {/* Palco centralizado de foco total (uma estação por vez) */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 pt-8 pb-28 sm:px-6 sm:pt-12">
         {!hydrated ? (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="h-[460px] animate-pulse rounded-2xl bg-[var(--surface-subtle)] lg:col-span-4" />
-            <div className="h-[460px] animate-pulse rounded-2xl bg-[var(--surface-subtle)] lg:col-span-8" />
+          <div className="space-y-4 py-12">
+            <div className="h-6 w-32 animate-pulse rounded-md bg-[#e6eef1]" />
+            <div className="h-12 w-3/4 animate-pulse rounded-lg bg-[#e6eef1]" />
+            <div className="h-56 w-full animate-pulse rounded-2xl bg-white" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-            {/* Mapa visual sempre visível */}
-            <div className="lg:sticky lg:top-24 lg:col-span-4">
-              <JourneyMap journey={activeJourney} onSelectStep={goToStep} />
-            </div>
-
-            {/* Área da Estação Ativa */}
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-5 sm:p-8 lg:col-span-8">
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={activeJourney.currentStep}
+              custom={direction}
+              initial={
+                prefersReduced
+                  ? { opacity: 1 }
+                  : { opacity: 0, y: direction * 34 }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              exit={
+                prefersReduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: direction * -26 }
+              }
+              transition={{ duration: 0.36, ease: TYPEFORM_EASE }}
+              className="w-full rounded-2xl border border-[#e3eaee] bg-white p-6 shadow-[0_12px_40px_-24px_rgba(24,41,50,0.18)] sm:p-10"
+            >
               {renderActiveStep()}
-            </div>
-          </div>
+            </motion.div>
+          </AnimatePresence>
         )}
       </main>
-      <AppFooter />
+
+      {/* Dock flutuante inferior estilo Typeform (↑ / ↓) */}
+      {hydrated && (
+        <div className="fixed right-4 bottom-4 z-30 flex items-center gap-2 sm:right-6 sm:bottom-6">
+          <div className="hidden items-center gap-2 rounded-xl border border-[#dce6ea] bg-white/95 px-3 py-2 text-[11px] text-[var(--ink-muted)] shadow-sm backdrop-blur sm:flex">
+            <span className="font-mono font-semibold text-[#182932]">
+              {String(activeJourney.currentStep).padStart(2, "0")}/13
+            </span>
+            <span>{currentMeta.shortTitle}</span>
+          </div>
+
+          <div className="inline-flex overflow-hidden rounded-xl border border-[#182932]/20 bg-[#182932] text-white shadow-md">
+            <button
+              type="button"
+              disabled={!canGoPrev}
+              onClick={() => canGoPrev && goToStep(activeJourney.currentStep - 1)}
+              aria-label="Etapa anterior"
+              title="Etapa anterior"
+              className="flex h-10 w-10 items-center justify-center transition-colors hover:bg-white/10 disabled:opacity-35"
+            >
+              <CaretUp size={17} weight="bold" aria-hidden="true" />
+            </button>
+            <div className="my-2 w-px bg-white/15" aria-hidden="true" />
+            <button
+              type="button"
+              disabled={!canGoNext}
+              onClick={() => canGoNext && goToStep(nextStepNumber)}
+              aria-label="Próxima etapa"
+              title={
+                canGoNext
+                  ? "Próxima etapa"
+                  : "Conclua esta etapa para avançar"
+              }
+              className="flex h-10 w-10 items-center justify-center transition-colors hover:bg-white/10 disabled:opacity-35"
+            >
+              <CaretDown size={17} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Drawer lateral do Mapa da Jornada (13 estações) */}
+      <AnimatePresence>
+        {mapDrawerOpen && (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Fechar mapa da jornada"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMapDrawerOpen(false)}
+              className="fixed inset-0 z-50 bg-[#182932]/45 backdrop-blur-[2px]"
+            />
+            <motion.aside
+              aria-label="Mapa completo das 13 etapas"
+              initial={prefersReduced ? { opacity: 0 } : { x: "100%" }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={prefersReduced ? { opacity: 0 } : { x: "100%" }}
+              transition={{ duration: 0.3, ease: TYPEFORM_EASE }}
+              className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-[#f7f9fa] shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-white px-5 py-4">
+                <div>
+                  <p className="text-sm font-bold text-[#182932]">
+                    Mapa da Jornada
+                  </p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Navegue entre as estações já liberadas
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMapDrawerOpen(false)}
+                  aria-label="Fechar mapa"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-canvas)]"
+                >
+                  <X size={18} weight="bold" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4">
+                <JourneyMap
+                  journey={activeJourney}
+                  onSelectStep={(step) => {
+                    goToStep(step);
+                    setMapDrawerOpen(false);
+                  }}
+                />
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1897,6 +1897,9 @@ const ALPHAVILLE_DEVELOPMENTS: Development[] = ALPHAVILLE_SP_RESIDENTIALS.filter
 }));
 
 const OFFICIAL_WEBSITES_BY_ID: Record<string, string> = {
+  "dev-senses-atibaia": "https://sensesatibaia.com.br/",
+  "dev-vivejo-atibaia": "https://www.terivaurbanismo.com.br/",
+  "dev-boa-vista-village": "https://boavistavillage.jhsf.io/",
   "dev-ecoville-atibaia": "https://ecovilleclub.com.br/",
   "dev-residencial-brumana": "https://residencialbrumana.com.br/",
   "dev-residencial-una": "https://www.longitude.com.br/",
@@ -1909,13 +1912,16 @@ const OFFICIAL_WEBSITES_BY_ID: Record<string, string> = {
   "dev-terras-da-fazenda-paulinia": "https://terrasdafazendapaulinia.com.br/",
   "dev-fazenda-alvorada": "https://fazendalvorada.com.br/",
   "dev-ibiti-royal-sorocaba": "https://parqueibiti.com.br/",
-  "dev-terras-santa-cristina": "https://www.momentum.com.br/",
-  "dev-riviera-santa-cristina-1": "https://rivieradesantacristina.com.br/",
-  "dev-riviera-santa-cristina-2": "https://rivieradesantacristina.com.br/",
-  "dev-riviera-santa-cristina-3": "https://rivieradesantacristina.com.br/",
-  "dev-riviera-santa-cristina-4": "https://rivieradesantacristina.com.br/",
-  "dev-riviera-santa-cristina-5": "https://rivieradesantacristina.com.br/",
-  "dev-riviera-santa-cristina-13": "https://rivieradesantacristina.com.br/",
+  "dev-ninho-verde-i": "https://www.momentum.com.br/empreendimento/ninho-verde-i",
+  "dev-ninho-verde-ii": "https://www.momentum.com.br/empreendimento/ninho-verde-ii",
+  "dev-santa-barbara-resort": "https://www.momentum.com.br/empreendimento/santa-barbara-resort-residence",
+  "dev-terras-santa-cristina": "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-v",
+  "dev-riviera-santa-cristina-1": "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-i",
+  "dev-riviera-santa-cristina-2": "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-ii",
+  "dev-riviera-santa-cristina-3": "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-iii",
+  "dev-riviera-santa-cristina-4": "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-iv",
+  "dev-riviera-santa-cristina-5": "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-v",
+  "dev-riviera-santa-cristina-13": "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-xiii",
 };
 
 export const INITIAL_DEVELOPMENTS: Development[] = [
@@ -2030,9 +2036,7 @@ export const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, { label: string; p
 export const DOWN_PAYMENT_LABELS: Record<DownPaymentMethod, string> = {
   pix: "Pix",
   transferencia: "Transferência bancária",
-  boleto: "Boleto",
-  outra: "Outra modalidade",
-  nao_definido: "Ainda não definido",
+  cartao_credito: "Cartão de crédito",
 };
 
 export const LAND_MEDIA_LABELS: Record<LandMediaCategory, string> = {

@@ -545,6 +545,11 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
       ? journey.schedulePlan.desiredStartDate
       : null;
 
+  const dbDownPaymentMethod =
+    journey.downPayment.method === "cartao_credito"
+      ? "outra"
+      : journey.downPayment.method || null;
+
   await sql`
     insert into public.construction_plans (
       journey_id, down_payment_method, down_payment_amount, desired_start_date,
@@ -552,7 +557,7 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
     )
     values (
       ${journeyUuid}::uuid,
-      ${journey.downPayment.method || null},
+      ${dbDownPaymentMethod},
       ${validDownPayment},
       ${desiredDate}::date,
       ${duration},
@@ -1147,7 +1152,9 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
       downPayment: {
         method:
           plan && plan.down_payment_method
-            ? (String(plan.down_payment_method) as DownPaymentMethod)
+            ? ((String(plan.down_payment_method) === "outra"
+                ? "cartao_credito"
+                : String(plan.down_payment_method)) as DownPaymentMethod)
             : null,
         approximateAmount: plan ? num(plan.down_payment_amount) : null,
       },

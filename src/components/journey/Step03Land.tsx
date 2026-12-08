@@ -30,7 +30,7 @@ export function Step03Land() {
   const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [residentialSearch, setResidentialSearch] = useState("");
   const [showGroupFilters, setShowGroupFilters] = useState(true);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [manualMode, setManualMode] = useState(false);
   const [cepLoading, setCepLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

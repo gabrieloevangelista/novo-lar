@@ -72,9 +72,7 @@ export type ProjectCategory =
 export type DownPaymentMethod =
   | "pix"
   | "transferencia"
-  | "boleto"
-  | "outra"
-  | "nao_definido";
+  | "cartao_credito";
 
 export type LandMediaCategory =
   | "frontal"
@@ -369,6 +367,7 @@ export interface ClientJourneyRecord {
   // Etapa 05
   downPayment: {
     method: DownPaymentMethod | null;
+    percentage?: number | null;
     approximateAmount: number | null;
   };
 

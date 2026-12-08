@@ -174,11 +174,21 @@ export function Step09Review() {
               ? DOWN_PAYMENT_LABELS[activeJourney.downPayment.method]
               : "Não definido"}
           </p>
-          {activeJourney.downPayment.approximateAmount && (
+          {activeJourney.downPayment.percentage ? (
             <p>
-              <strong>Entrada aproximada:</strong>{" "}
-              {formatCurrencyBRL(activeJourney.downPayment.approximateAmount)}
+              <strong>Percentual de entrada:</strong>{" "}
+              {activeJourney.downPayment.percentage}%
+              {activeJourney.downPayment.approximateAmount
+                ? ` (${formatCurrencyBRL(activeJourney.downPayment.approximateAmount)})`
+                : ""}
             </p>
+          ) : (
+            activeJourney.downPayment.approximateAmount && (
+              <p>
+                <strong>Entrada aproximada:</strong>{" "}
+                {formatCurrencyBRL(activeJourney.downPayment.approximateAmount)}
+              </p>
+            )
           )}
           <p>
             <strong>Previsão de início:</strong>{" "}

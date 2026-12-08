@@ -26,7 +26,7 @@ export function AppHeader() {
 
   const navItems = [
     { href: "/", label: "Início", icon: HouseLine },
-    { href: "/jornada", label: "Mapa da Jornada", icon: Compass },
+    { href: "/jornada", label: "Jornada", icon: Compass },
     { href: "/terrenos", label: "Loteamentos", icon: MapTrifold },
     { href: "/sobre", label: "Sobre", icon: HouseLine },
   ];

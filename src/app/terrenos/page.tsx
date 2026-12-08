@@ -28,12 +28,14 @@ import type { Development, DevelopmentType, RealEstatePartner } from "@/types/pl
 
 interface RemoteMeta {
   imageUrl: string | null;
+  imageCandidates?: string[];
   googleRating: number | null;
   googleReviewsCount: number | null;
   googleMapsUrl: string;
 }
 
 const metaCache = new Map<string, RemoteMeta>();
+const claimedOfficialImages = new Map<string, string>();
 
 const METRAGEM_PRESETS = [
   { id: "all", label: "Qualquer metragem", min: 0, max: Infinity },
@@ -149,14 +151,20 @@ function GoogleRatingDisplay({
   );
 }
 
-function getIllustrativeFallback(dev: Development): string {
-  if (dev.landStandard === "ultra_luxo" || dev.landStandard === "altissimo") {
-    return "/images/hero-casa-campo.jpg";
+function pickUniqueOfficialCandidate(devId: string, candidates: string[], startIdx: number): {
+  url: string | null;
+  nextIdx: number;
+} {
+  for (let i = startIdx; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    if (!candidate) continue;
+    const owner = claimedOfficialImages.get(candidate);
+    if (!owner || owner === devId) {
+      claimedOfficialImages.set(candidate, devId);
+      return { url: candidate, nextIdx: i };
+    }
   }
-  if (dev.landStandard === "alto") {
-    return "/images/sobre-lar-campo.jpg";
-  }
-  return "/images/casa-medio-padrao.jpg";
+  return { url: null, nextIdx: candidates.length };
 }
 
 function LoteamentoItem({
@@ -173,7 +181,7 @@ function LoteamentoItem({
   contacted: boolean;
 }) {
   const [meta, setMeta] = useState<RemoteMeta | null>(() => metaCache.get(dev.id) || null);
-  const [imgFailed, setImgFailed] = useState(false);
+  const [candidateIdx, setCandidateIdx] = useState(0);
 
   useEffect(() => {
     if (metaCache.has(dev.id)) {
@@ -183,6 +191,7 @@ function LoteamentoItem({
     let active = true;
     const params = new URLSearchParams({
       name: dev.name,
+      slug: dev.slug,
       city: dev.city,
       state: dev.state,
       website: dev.website || "",
@@ -200,12 +209,40 @@ function LoteamentoItem({
     return () => {
       active = false;
     };
-  }, [dev.id, dev.name, dev.city, dev.state, dev.website]);
+  }, [dev.id, dev.name, dev.slug, dev.city, dev.state, dev.website]);
 
-  const officialPhotoUrl = !imgFailed ? dev.coverImageUrl || meta?.imageUrl || null : null;
-  const fallbackPhotoUrl = getIllustrativeFallback(dev);
-  const photoUrl = officialPhotoUrl || fallbackPhotoUrl;
-  const isIllustrative = !officialPhotoUrl;
+  const officialCandidates = useMemo(() => {
+    const list: string[] = [];
+    if (dev.coverImageUrl) list.push(dev.coverImageUrl);
+    if (meta?.imageCandidates && meta.imageCandidates.length > 0) {
+      for (const c of meta.imageCandidates) {
+        if (!list.includes(c)) list.push(c);
+      }
+    } else if (meta?.imageUrl && !list.includes(meta.imageUrl)) {
+      list.push(meta.imageUrl);
+    }
+    return list;
+  }, [dev.coverImageUrl, meta]);
+
+  const picked = pickUniqueOfficialCandidate(dev.id, officialCandidates, candidateIdx);
+  const photoUrl = picked.url;
+
+  const handleImageError = () => {
+    if (photoUrl) {
+      if (claimedOfficialImages.get(photoUrl) === dev.id) {
+        claimedOfficialImages.delete(photoUrl);
+      }
+      setCandidateIdx(picked.nextIdx + 1);
+    }
+  };
+
+  // Rejeita automaticamente ícones pequenos ou imagens quadradas/verticais de logo (< 400x220)
+  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (img.naturalWidth < 400 || img.naturalHeight < 220) {
+      handleImageError();
+    }
+  };
   const rating = dev.googleRating ?? meta?.googleRating ?? null;
   const reviewsCount = dev.googleReviewsCount ?? meta?.googleReviewsCount ?? null;
   const googleMapsUrl =
@@ -233,17 +270,22 @@ function LoteamentoItem({
     return (
       <article className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--surface-canvas)] md:flex-row md:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-[var(--surface-subtle)]">
-            <img
-              src={photoUrl}
-              alt={dev.name}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={() => {
-                if (!imgFailed) setImgFailed(true);
-              }}
-              className="h-full w-full object-cover"
-            />
+          <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-[#f2f6f8] border border-[var(--border-subtle)]">
+            {photoUrl ? (
+              <img
+                src={photoUrl}
+                alt={dev.name}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onLoad={handleImageLoad}
+                onError={handleImageError}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-[#182932]/55">
+                <Buildings size={26} weight="duotone" aria-hidden="true" />
+              </div>
+            )}
           </div>
 
           <div className="min-w-0 flex-1">
@@ -334,22 +376,27 @@ function LoteamentoItem({
   return (
     <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white transition-colors hover:border-[var(--border-strong)]">
       <div>
-        {/* Foto Real do Empreendimento (ou ilustrativa caso o site oficial não disponibilize) */}
-        <div className="relative aspect-[16/10] w-full bg-[var(--surface-subtle)]">
-          <img
-            src={photoUrl}
-            alt={dev.name}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => {
-              if (!imgFailed) setImgFailed(true);
-            }}
-            className="h-full w-full object-cover"
-          />
-          {isIllustrative && (
-            <span className="absolute right-2.5 bottom-2.5 rounded bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-xs">
-              Imagem ilustrativa
-            </span>
+        {/* Foto real do site oficial ou ícone minimalista quando não houver imagem */}
+        <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-[#f3f6f8] to-[#e6eef1]">
+          {photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={dev.name}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onLoad={handleImageLoad}
+              onError={handleImageError}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-4 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#d6e2e7] bg-white/90 text-[#182932] shadow-xs">
+                <Buildings size={28} weight="duotone" aria-hidden="true" />
+              </div>
+              <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                {DEVELOPMENT_TYPE_LABELS[dev.developmentType]}
+              </span>
+            </div>
           )}
 
           {/* Labels NOVO / EM BREVE */}
@@ -482,7 +529,7 @@ function LoteamentosContent() {
   const [selectedInfra, setSelectedInfra] = useState<string[]>([]);
 
   const [showFilters, setShowFilters] = useState(true);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [contactedIds, setContactedIds] = useState<string[]>([]);
 
   const activeRegions = useMemo(

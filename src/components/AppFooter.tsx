@@ -4,7 +4,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 
 const NAVIGATION_LINKS = [
   { href: "/", label: "Início" },
-  { href: "/jornada", label: "Mapa da Jornada" },
+  { href: "/jornada", label: "Jornada" },
   { href: "/terrenos", label: "Loteamentos" },
   { href: "/sobre", label: "Sobre a Novo Lar" },
   { href: "/privacidade", label: "Política de Privacidade (LGPD)" },
