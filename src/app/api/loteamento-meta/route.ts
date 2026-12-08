@@ -48,6 +48,137 @@ interface ScoredPhoto {
   score: number;
 }
 
+interface AerialSelectionCacheEntry {
+  bestUrl: string;
+  isAerial: boolean;
+  expiresAt: number;
+}
+
+const aerialSelectionCache = new Map<string, AerialSelectionCacheEntry>();
+
+/**
+ * Usa Gemini Vision (gemini-2.5-flash) para inspecionar miniaturas das fotos do Google Places
+ * e identificar com precisão qual é a foto aérea / de drone do residencial ou resort.
+ * Se a chave Gemini não estiver habilitada ou exceder o tempo limite, retorna null silenciosamente
+ * para manter o fallback por proporção panorâmica.
+ */
+async function pickBestAerialPhotoWithAI(
+  devKey: string,
+  devName: string,
+  candidates: Array<{ fetchUrl: string; finalUrl: string }>,
+  placesApiKey: string
+): Promise<{ bestUrl: string; isAerial: boolean } | null> {
+  const geminiKey =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    placesApiKey;
+  if (!geminiKey || candidates.length <= 1) return null;
+
+  const sample = candidates.slice(0, 6);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5500);
+
+  try {
+    // Baixa miniaturas/imagens leves em paralelo para inspeção visual rápida
+    const fetchedImages = await Promise.all(
+      sample.map(async (item, index) => {
+        try {
+          const res = await fetch(item.fetchUrl, {
+            signal: controller.signal,
+            redirect: "follow",
+          });
+          if (!res.ok) return null;
+          const contentType = res.headers.get("content-type") || "image/jpeg";
+          if (!contentType.startsWith("image/")) return null;
+          const arrayBuffer = await res.arrayBuffer();
+          if (arrayBuffer.byteLength < 2000 || arrayBuffer.byteLength > 450_000) return null;
+          return {
+            index,
+            mimeType: contentType.split(";")[0],
+            data: Buffer.from(arrayBuffer).toString("base64"),
+          };
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    const validImages = fetchedImages.filter(
+      (img): img is { index: number; mimeType: string; data: string } => img !== null
+    );
+    if (validImages.length <= 1) return null;
+
+    const parts: Array<
+      { text: string } | { inlineData: { mimeType: string; data: string } }
+    > = [
+      {
+        text: `Você é um curador visual de imóveis de alto padrão. Analise as ${validImages.length} fotos numeradas abaixo do empreendimento "${devName}".
+Objetivo: escolher a MELHOR FOTO AÉREA / DE DRONE (vista superior mostrando o loteamento, condomínio, resort, lago, área verde, clube ou implantação geral).
+Se nenhuma foto for aérea, escolha a melhor foto panorâmica externa de paisagem/arquitetura do empreendimento (evite placas, logotipos, interiores fechados, pessoas ou fotos tremidas).
+Responda APENAS um JSON válido no formato: {"bestIndex": <número do índice original>, "isAerial": <true ou false>}`,
+      },
+    ];
+
+    for (const img of validImages) {
+      parts.push({ text: `Índice ${img.index}:` });
+      parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+    }
+
+    const aiRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        geminiKey
+      )}`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: {
+            temperature: 0,
+            maxOutputTokens: 64,
+            responseMimeType: "application/json",
+          },
+        }),
+      }
+    );
+
+    if (!aiRes.ok) return null;
+    const aiJson = (await aiRes.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+    const rawText = aiJson.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return null;
+    const parsed = JSON.parse(jsonMatch[0]) as {
+      bestIndex?: unknown;
+      isAerial?: unknown;
+    };
+    const bestIndex = typeof parsed.bestIndex === "number" ? parsed.bestIndex : -1;
+    if (bestIndex < 0 || bestIndex >= sample.length) return null;
+
+    const bestUrl = sample[bestIndex].finalUrl;
+    const result = {
+      bestUrl,
+      isAerial: Boolean(parsed.isAerial),
+    };
+
+    aerialSelectionCache.set(devKey, {
+      bestUrl,
+      isAerial: result.isAerial,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    });
+
+    return result;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function extractRankedSiteImages(
   html: string,
   baseUrl: string,
@@ -168,6 +299,75 @@ function extractRankedSiteImages(
   return ranked.slice(0, 10).map((item) => item.url);
 }
 
+const MULTI_PROJECT_ROOT_DOMAINS = new Set([
+  "alphaville.com.br",
+  "www.alphaville.com.br",
+  "longitude.com.br",
+  "www.longitude.com.br",
+  "terivaurbanismo.com.br",
+  "www.terivaurbanismo.com.br",
+  "teriva.com.br",
+  "www.teriva.com.br",
+  "realestate.jhsf.com.br",
+  "guardaempreendimentos.com.br",
+  "www.guardaempreendimentos.com.br",
+  "brlempreendimentos.com.br",
+  "www.brlempreendimentos.com.br",
+  "swisspark.com.br",
+  "www.swisspark.com.br",
+  "momentum.com.br",
+  "www.momentum.com.br",
+]);
+
+function buildPlacePhotoProxyUrl(photoName: string, width = 1200): string {
+  return `/api/place-photo?name=${encodeURIComponent(photoName)}&w=${width}`;
+}
+
+/**
+ * Proteção anti-SSRF: permite apenas URLs HTTP/HTTPS públicas válidas,
+ * bloqueando IPs privados, loopback, link-local (AWS/GCP metadata 169.254.169.254) e domínios internos.
+ */
+function isSafePublicHttpUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      host === "[::1]" ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^0\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Evita raspar a home genérica de incorporadoras com dezenas de projetos,
+ * pois isso traz fotos de outros empreendimentos errados no card.
+ * Páginas específicas (ex.: momentum.com.br/empreendimento/riviera-de-santa-cristina-xiii) continuam permitidas.
+ */
+function isGenericDeveloperHomepage(website: string): boolean {
+  try {
+    const parsed = new URL(website);
+    const host = parsed.hostname.toLowerCase();
+    const cleanPath = parsed.pathname.replace(/\/+$/, "");
+    return MULTI_PROJECT_ROOT_DOMAINS.has(host) && cleanPath.length === 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const name = (searchParams.get("name") || "").trim();
@@ -180,6 +380,7 @@ export async function GET(req: NextRequest) {
   let imageCandidates: string[] = [];
   let googleRating: number | null = null;
   let googleReviewsCount: number | null = null;
+  let formattedAddress: string | null = null;
   const fallbackMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${name} ${city} ${state}`
   )}`;
@@ -191,15 +392,18 @@ export async function GET(req: NextRequest) {
 
   if (apiKey && name) {
     try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
       const placesRes = await fetch(
         "https://places.googleapis.com/v1/places:searchText",
         {
           method: "POST",
+          signal: controller.signal,
           headers: {
             "Content-Type": "application/json",
             "X-Goog-Api-Key": apiKey,
             "X-Goog-FieldMask":
-              "places.rating,places.userRatingCount,places.googleMapsUri,places.photos",
+              "places.rating,places.userRatingCount,places.googleMapsUri,places.formattedAddress,places.photos",
           },
           body: JSON.stringify({
             textQuery: `${name}, ${city} - ${state}, Brasil`,
@@ -208,6 +412,7 @@ export async function GET(req: NextRequest) {
           next: { revalidate: 86400 },
         }
       );
+      clearTimeout(timer);
 
       if (placesRes.ok) {
         const data = (await placesRes.json()) as {
@@ -215,7 +420,12 @@ export async function GET(req: NextRequest) {
             rating?: number;
             userRatingCount?: number;
             googleMapsUri?: string;
-            photos?: Array<{ name: string }>;
+            formattedAddress?: string;
+            photos?: Array<{
+              name: string;
+              widthPx?: number;
+              heightPx?: number;
+            }>;
           }>;
         };
         const place = data.places?.[0];
@@ -225,25 +435,174 @@ export async function GET(req: NextRequest) {
             googleReviewsCount = place.userRatingCount;
           }
           if (place.googleMapsUri) googleMapsUrl = place.googleMapsUri;
-          if (place.photos && place.photos.length > 0) {
-            const placePhotos = place.photos
-              .slice(0, 6)
-              .map(
-                (p) =>
-                  `https://places.googleapis.com/v1/${p.name}/media?maxWidthPx=900&key=${apiKey}`
+          if (place.formattedAddress) formattedAddress = place.formattedAddress;
+          const placeWithPhotos =
+            (place.photos && place.photos.length > 0 ? place : null) ||
+            data.places?.slice(1, 3).find((p) => p.photos && p.photos.length > 0);
+          if (placeWithPhotos?.photos && placeWithPhotos.photos.length > 0) {
+            // Prioriza fotos panorâmicas / widescreen de alta resolução (padrão de drones e vistas aéreas 16:9 / 3:2)
+            const scoredPlacePhotos = placeWithPhotos.photos
+              .slice(0, 10)
+              .map((photo, originalIndex) => {
+                const w = photo.widthPx || 0;
+                const h = photo.heightPx || 0;
+                const ratio = w > 0 && h > 0 ? w / h : 1;
+                let score = 0;
+
+                // Formato widescreen de drone (16:9 ~ 1.77 ou 3:2 ~ 1.5)
+                if (ratio >= 1.6 && ratio <= 2.35) {
+                  score += 50;
+                } else if (ratio >= 1.35 && ratio < 1.6) {
+                  score += 34;
+                } else if (ratio >= 1.15) {
+                  score += 18;
+                } else {
+                  // Fotos verticais ou quadradas vão para o final da galeria
+                  score -= 20;
+                }
+
+                // Resolução típica de fotos aéreas / profissionais
+                if (w >= 2000) score += 25;
+                else if (w >= 1400) score += 18;
+                else if (w >= 1000) score += 10;
+                else if (w > 0 && w < 600) score -= 15;
+
+                // Leve preferência pela ordem de relevância do próprio Google em caso de empate
+                score += Math.max(0, 8 - originalIndex);
+
+                return {
+                  name: photo.name,
+                  url: buildPlacePhotoProxyUrl(photo.name, 1200),
+                  score,
+                };
+              })
+              .sort((a, b) => b.score - a.score);
+
+            let placePhotos = scoredPlacePhotos.map((p) => p.url);
+            const cacheKey = slug || normalizeText(`${name}-${city}`);
+            const cachedAerial = aerialSelectionCache.get(cacheKey);
+            let confirmedAerial = false;
+
+            if (
+              cachedAerial &&
+              cachedAerial.expiresAt > Date.now() &&
+              placePhotos.includes(cachedAerial.bestUrl)
+            ) {
+              placePhotos = [
+                cachedAerial.bestUrl,
+                ...placePhotos.filter((u) => u !== cachedAerial.bestUrl),
+              ];
+              confirmedAerial = cachedAerial.isAerial;
+            } else if (scoredPlacePhotos.length > 1) {
+              const aiPick = await pickBestAerialPhotoWithAI(
+                cacheKey,
+                name,
+                scoredPlacePhotos.map((p) => ({
+                  fetchUrl: `https://places.googleapis.com/v1/${p.name}/media?maxWidthPx=320&key=${apiKey}`,
+                  finalUrl: p.url,
+                })),
+                apiKey
               );
+              if (aiPick) {
+                placePhotos = [
+                  aiPick.bestUrl,
+                  ...placePhotos.filter((u) => u !== aiPick.bestUrl),
+                ];
+                confirmedAerial = aiPick.isAerial;
+              }
+            }
+
             imageCandidates.push(...placePhotos);
             imageUrl = placePhotos[0] || null;
+
+            // Se o Google Places não trouxe vista aérea confirmada, busca também no site oficial do empreendimento
+            if (
+              !confirmedAerial &&
+              website &&
+              isSafePublicHttpUrl(website) &&
+              !isGenericDeveloperHomepage(website)
+            ) {
+              try {
+                const siteController = new AbortController();
+                const siteTimer = setTimeout(() => siteController.abort(), 5000);
+                const siteRes = await fetch(website, {
+                  signal: siteController.signal,
+                  redirect: "follow",
+                  headers: {
+                    "User-Agent":
+                      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36",
+                    Accept: "text/html,application/xhtml+xml",
+                    "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+                  },
+                  next: { revalidate: 86400 },
+                });
+                clearTimeout(siteTimer);
+
+                if (siteRes.ok) {
+                  const finalUrl = siteRes.url || website;
+                  const html = await siteRes.text();
+                  const extracted = extractRankedSiteImages(html, finalUrl, name, slug);
+                  if (extracted.length > 0) {
+                    const siteAerial = extracted.find((u) =>
+                      /(aerea|aerial|drone|implantacao|masterplan|vista-aerea)/i.test(u)
+                    );
+                    if (siteAerial) {
+                      imageCandidates = [
+                        siteAerial,
+                        ...imageCandidates.filter((u) => u !== siteAerial),
+                      ];
+                      imageUrl = siteAerial;
+                    }
+                    for (const candidate of extracted) {
+                      if (!imageCandidates.includes(candidate)) {
+                        imageCandidates.push(candidate);
+                      }
+                    }
+                    if (!siteAerial) {
+                      const combinedAI = await pickBestAerialPhotoWithAI(
+                        `${cacheKey}-site`,
+                        name,
+                        [
+                          ...extracted.slice(0, 3).map((u) => ({ fetchUrl: u, finalUrl: u })),
+                          ...scoredPlacePhotos.slice(0, 3).map((p) => ({
+                            fetchUrl: `https://places.googleapis.com/v1/${p.name}/media?maxWidthPx=320&key=${apiKey}`,
+                            finalUrl: p.url,
+                          })),
+                        ],
+                        apiKey
+                      );
+                      if (combinedAI?.isAerial) {
+                        imageCandidates = [
+                          combinedAI.bestUrl,
+                          ...imageCandidates.filter((u) => u !== combinedAI.bestUrl),
+                        ];
+                        imageUrl = combinedAI.bestUrl;
+                      }
+                    }
+                  }
+                }
+              } catch {
+                // fallback silencioso
+              }
+            }
           }
         }
+      } else {
+        const errBody = await placesRes.text().catch(() => "");
+        console.warn("[Google Places API]", placesRes.status, errBody.slice(0, 200));
       }
-    } catch {
-      // Segue para tentativa no site oficial
+    } catch (err) {
+      console.warn("[Google Places fetch error]", err instanceof Error ? err.message : err);
     }
   }
 
-  // 2. Site oficial: extrai apenas fotografias reais (.jpg/.webp) de portaria, condomínio, lazer e vista aérea
-  if (website && /^https?:\/\//i.test(website)) {
+  // 2. Site oficial dedicado: extrai apenas fotografias reais (.jpg/.webp) quando o site pertence a ESTE empreendimento
+  if (
+    !imageUrl &&
+    website &&
+    isSafePublicHttpUrl(website) &&
+    !isGenericDeveloperHomepage(website)
+  ) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 6500);
@@ -291,6 +650,7 @@ export async function GET(req: NextRequest) {
       googleRating,
       googleReviewsCount,
       googleMapsUrl,
+      formattedAddress,
     },
     {
       headers: {

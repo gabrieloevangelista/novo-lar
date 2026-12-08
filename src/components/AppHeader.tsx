@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,6 +9,8 @@ import {
   HouseLine,
   List,
   MapTrifold,
+  SignOut,
+  UserCircle,
   X,
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
@@ -19,10 +21,39 @@ export function AppHeader() {
   const pathname = usePathname();
   const { activeJourney } = usePlatform();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [clientUser, setClientUser] = useState<{ fullName: string; email: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadUser = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { user?: { fullName: string; email: string } | null } | null) => {
+          if (active) setClientUser(data?.user ?? null);
+        })
+        .catch(() => {
+          // silencioso
+        });
+    };
+    loadUser();
+    window.addEventListener("novolar-auth-changed", loadUser);
+    return () => {
+      active = false;
+      window.removeEventListener("novolar-auth-changed", loadUser);
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setClientUser(null);
+    window.dispatchEvent(new Event("novolar-auth-changed"));
+  };
 
   const progress = computeJourneyProgress(activeJourney);
   const isAdminRoute =
-    pathname.startsWith("/admin") || pathname.startsWith("/login-administrativo");
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/login-administrativo") ||
+    pathname.startsWith("/acesso-gestao-nl-8492");
 
   const navItems = [
     { href: "/", label: "Início", icon: HouseLine },
@@ -63,11 +94,11 @@ export function AppHeader() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {!isAdminRoute && (
             <Link
               href="/jornada"
-              className="hidden items-center gap-2 rounded-full border border-white/30 px-4 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:border-[var(--accent-cyan)] hover:text-[var(--accent-cyan)] sm:inline-flex"
+              className="hidden items-center gap-2 rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:border-[var(--accent-cyan)] hover:text-[var(--accent-cyan)] sm:inline-flex"
             >
               <span>
                 Etapa {String(progress.currentStep).padStart(2, "0")}/13
@@ -78,6 +109,41 @@ export function AppHeader() {
               <CaretRight size={13} aria-hidden="true" />
             </Link>
           )}
+
+          {!isAdminRoute &&
+            (clientUser ? (
+              <div className="hidden items-center gap-1.5 rounded-full border border-white/20 bg-white/5 py-1 pr-1.5 pl-3 text-xs sm:inline-flex">
+                <UserCircle size={15} weight="duotone" className="text-[var(--accent-cyan)]" aria-hidden="true" />
+                <span className="max-w-[110px] truncate font-medium text-white">
+                  {clientUser.fullName.split(" ")[0]}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  title="Sair da conta"
+                  aria-label="Sair da conta"
+                  className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  <SignOut size={13} aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <div className="hidden items-center gap-2 sm:inline-flex">
+                <Link
+                  href="/entrar"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:text-white"
+                >
+                  <UserCircle size={15} aria-hidden="true" />
+                  <span>Entrar</span>
+                </Link>
+                <Link
+                  href="/entrar?modo=cadastro"
+                  className="inline-flex items-center rounded-full bg-[var(--accent-cyan)] px-3.5 py-1.5 text-xs font-semibold text-[#182932] transition-opacity hover:opacity-90"
+                >
+                  Cadastrar
+                </Link>
+              </div>
+            ))}
 
           <button
             type="button"
@@ -123,6 +189,16 @@ export function AppHeader() {
                 </Link>
               );
             })}
+            {!isAdminRoute && (
+              <Link
+                href="/entrar"
+                onClick={() => setMobileMenuOpen(false)}
+                className="mt-1 flex min-h-[44px] items-center gap-3 rounded-md border-t border-white/10 px-3 py-2.5 text-sm font-medium text-[var(--accent-cyan)] hover:bg-white/5"
+              >
+                <UserCircle size={18} aria-hidden="true" />
+                {clientUser ? `Conta (${clientUser.fullName.split(" ")[0]})` : "Entrar / Criar conta"}
+              </Link>
+            )}
           </div>
         </nav>
       )}

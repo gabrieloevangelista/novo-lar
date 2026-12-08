@@ -14,6 +14,7 @@ import {
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
 import { DestinationHouseIllustration } from "@/components/DestinationHouseIllustration";
+import { HeroHouseCarousel } from "@/components/HeroHouseCarousel";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { usePlatform } from "@/context/PlatformContext";
 import { computeJourneyProgress } from "@/lib/journeyEngine";
@@ -225,16 +226,7 @@ export default function HomePage() {
               </div>
 
               <div className="lg:col-span-6">
-                <div className="overflow-hidden rounded-[18px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
-                  <img
-                    src="/images/hero-casa-campo.jpg"
-                    alt="Residência contemporânea de alto padrão no interior de São Paulo"
-                    width={1600}
-                    height={900}
-                    fetchPriority="high"
-                    className="aspect-[16/10] w-full object-cover"
-                  />
-                </div>
+                <HeroHouseCarousel />
               </div>
             </div>
 

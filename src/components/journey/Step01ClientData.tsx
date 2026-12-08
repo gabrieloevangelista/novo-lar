@@ -12,16 +12,43 @@ import {
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
 import { isValidCpfCnpj, maskCpfCnpjBR, maskPhoneBR } from "@/lib/integrations";
+import { findOpenJourneyForClient } from "@/lib/leads";
 
 const SUBSTEP_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const TOTAL_SUBSTEPS = 5;
+const TOTAL_SUBSTEPS = 7;
+
+const FAMILY_INCOME_OPTIONS = [
+  "Até R$ 15.000/mês",
+  "R$ 15.000 a R$ 30.000/mês",
+  "R$ 30.000 a R$ 60.000/mês",
+  "R$ 60.000 a R$ 100.000/mês",
+  "Acima de R$ 100.000/mês",
+  "Prefiro informar depois ao consultor",
+];
 
 export function Step01ClientData() {
-  const { activeJourney, updateActiveJourney, consolidateActiveJourney } = usePlatform();
+  const {
+    journeys,
+    activeJourney,
+    updateActiveJourney,
+    resumeJourneyById,
+  } = usePlatform();
   const prefersReduced = useReducedMotion();
 
-  const { fullName, email, whatsapp, document = "", constructionPurpose = "" } =
-    activeJourney.client;
+  const {
+    fullName,
+    email,
+    whatsapp,
+    document = "",
+    profession = "",
+    familyIncome = "",
+    constructionPurpose = "",
+  } = activeJourney.client;
+
+  const [allowNewChoice, setAllowNewChoice] = useState(false);
+  const existingOpenJourney = allowNewChoice
+    ? null
+    : findOpenJourneyForClient(journeys, activeJourney.client, activeJourney.id);
 
   // Se o cliente já preencheu tudo e voltou à Etapa 01, abre no modo revisão/edição rápida
   const isAlreadyComplete =
@@ -29,9 +56,11 @@ export function Step01ClientData() {
     isValidCpfCnpj(document) &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
     whatsapp.replace(/\D/g, "").length >= 10 &&
+    profession.trim().length >= 2 &&
+    Boolean(familyIncome) &&
     Boolean(constructionPurpose);
 
-  const [subStep, setSubStep] = useState<number>(isAlreadyComplete ? 4 : 0);
+  const [subStep, setSubStep] = useState<number>(isAlreadyComplete ? 6 : 0);
   const [subDir, setSubDir] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -44,7 +73,7 @@ export function Step01ClientData() {
   }, [subStep]);
 
   const handleFieldChange = (
-    field: "fullName" | "email" | "whatsapp" | "document",
+    field: "fullName" | "email" | "whatsapp" | "document" | "profession" | "familyIncome",
     value: string
   ) => {
     const formatted =
@@ -64,7 +93,6 @@ export function Step01ClientData() {
   };
 
   const finishStep01 = (purpose: "morar" | "investir") => {
-    consolidateActiveJourney();
     updateActiveJourney(
       (prev) => ({
         ...prev,
@@ -100,6 +128,16 @@ export function Step01ClientData() {
         return;
       }
     } else if (subStep === 4) {
+      if (profession.trim().length < 2) {
+        setError("Informe sua profissão ou cargo atual.");
+        return;
+      }
+    } else if (subStep === 5) {
+      if (!familyIncome) {
+        setError("Selecione uma faixa aproximada de renda familiar.");
+        return;
+      }
+    } else if (subStep === 6) {
       if (!constructionPurpose) {
         setError("Selecione se pretende construir para morar ou investir.");
         return;
@@ -136,7 +174,7 @@ export function Step01ClientData() {
 
   // Atalhos A / B na pergunta de objetivo
   useEffect(() => {
-    if (subStep !== 4) return;
+    if (subStep !== 6) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key.toLowerCase();
@@ -198,6 +236,42 @@ export function Step01ClientData() {
           ))}
         </div>
       </div>
+
+      {/* Pergunta ao cliente caso já exista ficha em aberto */}
+      {existingOpenJourney && (
+        <div
+          role="region"
+          aria-label="Ficha em aberto encontrada"
+          className="mb-6 rounded-xl border border-[#182932]/20 bg-[#f0f7f8] p-4 sm:p-5"
+        >
+          <p className="text-sm font-bold text-[#182932]">
+            Encontramos uma ficha em aberto no seu cadastro
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+            Você já tem uma jornada ativa na{" "}
+            <strong>Etapa {String(existingOpenJourney.currentStep).padStart(2, "0")}/13</strong>
+            {existingOpenJourney.protocol ? ` (Protocolo ${existingOpenJourney.protocol})` : ""}.
+            Deseja continuar seu cadastro anterior ou começar uma nova ficha? (Todas as suas fichas
+            ficam organizadas no mesmo histórico.)
+          </p>
+          <div className="mt-3.5 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => resumeJourneyById(existingOpenJourney.id)}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[#182932] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1f3743]"
+            >
+              Continuar ficha em aberto
+            </button>
+            <button
+              type="button"
+              onClick={() => setAllowNewChoice(true)}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#182932]/30 bg-white px-4 py-2 text-xs font-semibold text-[#182932] transition-colors hover:bg-[#e6f2f4]"
+            >
+              Começar uma nova ficha
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Pergunta ativa com transição vertical */}
       <form onSubmit={handleFormSubmit} noValidate className="flex-1">
@@ -327,6 +401,75 @@ export function Step01ClientData() {
             )}
 
             {subStep === 4 && (
+              <div className="space-y-4">
+                <div>
+                  <h1
+                    id="step-01-heading"
+                    className="text-2xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-3xl"
+                  >
+                    Qual é a sua profissão ou cargo atual?
+                  </h1>
+                  <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                    Essa informação ajuda nossos parceiros financeiros a estruturar a melhor
+                    condição de viabilidade para o seu perfil.
+                  </p>
+                </div>
+
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={profession}
+                  onChange={(e) => handleFieldChange("profession", e.target.value)}
+                  placeholder="Ex: Empresário, Médico, Engenheiro, Executivo..."
+                  className="w-full border-b-2 border-[#c9d6dc] bg-transparent py-3 text-xl font-medium text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/60 transition-colors focus:border-[#182932] focus:outline-none sm:text-2xl"
+                />
+              </div>
+            )}
+
+            {subStep === 5 && (
+              <div className="space-y-4">
+                <div>
+                  <h1
+                    id="step-01-heading"
+                    className="text-2xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-3xl"
+                  >
+                    Qual é a faixa de renda familiar mensal?
+                  </h1>
+                  <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                    Dado sigiloso protegido pela LGPD, utilizado exclusivamente para apoiar
+                    simulações com parceiros de crédito e estruturação financeira.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {FAMILY_INCOME_OPTIONS.map((option) => {
+                    const active = familyIncome === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => {
+                          handleFieldChange("familyIncome", option);
+                          setSubDir(1);
+                          window.setTimeout(() => setSubStep(6), 180);
+                        }}
+                        aria-pressed={active}
+                        className={`flex items-center justify-between gap-2 rounded-xl border-2 px-4 py-3.5 text-left text-sm font-medium transition-all ${
+                          active
+                            ? "border-[#182932] bg-[#e6f7f8]/70 text-[#182932]"
+                            : "border-[#dce6ea] bg-white text-[var(--ink-primary)] hover:border-[#182932]/50 hover:bg-[#f7f9fa]"
+                        }`}
+                      >
+                        <span>{option}</span>
+                        {active && <Check size={16} weight="bold" className="shrink-0 text-[#182932]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {subStep === 6 && (
               <div className="space-y-5">
                 <div>
                   <h1
@@ -439,7 +582,7 @@ export function Step01ClientData() {
             </span>
           )}
 
-          {subStep < 4 && (
+          {subStep < 6 && (
             <div className="flex items-center gap-3">
               <button
                 type="submit"

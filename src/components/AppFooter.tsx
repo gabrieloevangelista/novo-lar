@@ -8,6 +8,7 @@ const NAVIGATION_LINKS = [
   { href: "/terrenos", label: "Loteamentos" },
   { href: "/sobre", label: "Sobre a Novo Lar" },
   { href: "/privacidade", label: "Política de Privacidade (LGPD)" },
+  { href: "/termos", label: "Termos de Uso" },
 ];
 
 const REGION_LINKS = [

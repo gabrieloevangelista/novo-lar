@@ -79,6 +79,7 @@ interface PlatformContextValue {
   submitActiveJourney: () => string;
   startNewJourney: () => void;
   consolidateActiveJourney: () => void;
+  resumeJourneyById: (journeyId: string) => void;
   resumeJourneyByProtocol: (protocol: string) => boolean;
   recordDevelopmentView: (developmentId: string) => void;
   toggleFavoriteLot: (lotId: string) => void;
@@ -448,6 +449,27 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           .map((j) =>
             j.id === match.id ? { ...j, client: mergedClient, updatedAt: now } : j
           ),
+      };
+    });
+  };
+
+  const resumeJourneyById = (journeyId: string) => {
+    setState((prev) => {
+      const target = prev.journeys.find((j) => j.id === journeyId);
+      if (!target) return prev;
+      const current = prev.journeys.find((j) => j.id === prev.activeJourneyId);
+      // Remove rascunho vazio/incompleto se estava apenas começando a Etapa 01
+      const shouldDropDraft =
+        current &&
+        current.id !== target.id &&
+        !current.submittedAt &&
+        current.currentStep === 1;
+      return {
+        ...prev,
+        activeJourneyId: target.id,
+        journeys: shouldDropDraft
+          ? prev.journeys.filter((j) => j.id !== current.id)
+          : prev.journeys,
       };
     });
   };
@@ -886,6 +908,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         submitActiveJourney,
         startNewJourney,
         consolidateActiveJourney,
+        resumeJourneyById,
         resumeJourneyByProtocol,
         recordDevelopmentView,
         toggleFavoriteLot,

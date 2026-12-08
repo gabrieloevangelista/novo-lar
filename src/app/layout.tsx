@@ -1,20 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { PlatformProvider } from "@/context/PlatformContext";
 import { BrandPreloader } from "@/components/BrandPreloader";
+import { LgpdConsentBanner } from "@/components/LgpdConsentBanner";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-jakarta",
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  axes: ["SOFT", "opsz"],
-  variable: "--font-fraunces",
   display: "swap",
 });
 
@@ -49,11 +43,14 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${plusJakartaSans.variable} ${fraunces.variable} ${ibmPlexMono.variable}`}
+      className={`${plusJakartaSans.variable} ${ibmPlexMono.variable}`}
     >
       <body className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--ink-primary)] antialiased">
         <BrandPreloader />
-        <PlatformProvider>{children}</PlatformProvider>
+        <PlatformProvider>
+          {children}
+          <LgpdConsentBanner />
+        </PlatformProvider>
       </body>
     </html>
   );

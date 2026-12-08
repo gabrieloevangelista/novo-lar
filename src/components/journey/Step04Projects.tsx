@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle,
+  Compass,
   FileArrowUp,
   FileText,
   Trash,
@@ -23,7 +23,11 @@ export function Step04Projects() {
   const [error, setError] = useState<string | null>(null);
 
   const proj = activeJourney.projects;
-  const activePartners = technicalPartners.filter((p) => p.active);
+  const activePartners = [...technicalPartners.filter((p) => p.active)].sort((a, b) => {
+    const aIsArch = /arquitet/i.test(a.specialty) ? 0 : 1;
+    const bIsArch = /arquitet/i.test(b.specialty) ? 0 : 1;
+    return aIsArch - bIsArch;
+  });
 
   const setHasProject = (hasProject: boolean) => {
     setError(null);
@@ -123,42 +127,38 @@ export function Step04Projects() {
     <section aria-labelledby="step-04-heading" className="space-y-6">
       <div className="border-b border-[var(--border-subtle)] pb-5">
         <span className="text-xs font-medium text-[var(--ink-muted)]">
-          Etapa 04 de 13
+          Etapa 04 de 13 • Arquitetura e Projeto
         </span>
         <h1
           id="step-04-heading"
-          className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl"
+          className="mt-1.5 text-2xl tracking-tight text-[var(--ink-primary)] sm:text-3xl"
         >
-          Você já possui o projeto da sua construção?
+          O primeiro passo técnico é o seu arquiteto de confiança.
         </h1>
-        <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
-          Para avaliar sua obra e preparar um orçamento mais preciso, precisamos entender em qual
-          estágio estão os projetos.
+        <p className="mt-2 max-w-[66ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
+          Em obras residenciais de alto padrão, o arquiteto atua como curador do seu projeto:
+          estuda o terreno e as normas do condomínio, traduz o seu estilo de vida em planta e
+          recomenda construtores e fornecedores parceiros de confiança para a execução.
         </p>
+
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#182932]/12 bg-[#f5f8fa] px-4 py-3 text-xs text-[var(--ink-secondary)]">
+          <Compass
+            size={18}
+            weight="duotone"
+            className="mt-0.5 shrink-0 text-[var(--accent-primary)]"
+            aria-hidden="true"
+          />
+          <p className="leading-relaxed">
+            <strong className="font-semibold text-[var(--ink-primary)]">
+              Fluxo recomendado:
+            </strong>{" "}
+            Terreno definido → Arquiteto de confiança → Projeto aprovado → Construtor e
+            fornecedores indicados pelo arquiteto.
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => setHasProject(true)}
-          aria-pressed={proj.hasProject === true}
-          className={`flex items-start gap-3.5 rounded-xl border p-5 text-left transition-all ${
-            proj.hasProject === true
-              ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent-primary)]"
-              : "border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]"
-          }`}
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-white">
-            <FileArrowUp size={20} weight="bold" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-sm font-bold text-[var(--ink-primary)]">SIM, JÁ TENHO PROJETO</p>
-            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Envie seus arquivos em PDF, DWG ou imagem (arquitetônico e estrutural são prioritários).
-            </p>
-          </div>
-        </button>
-
         <button
           type="button"
           onClick={() => setHasProject(false)}
@@ -169,13 +169,45 @@ export function Step04Projects() {
               : "border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]"
           }`}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--ink-primary)] text-white">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-white">
             <UsersThree size={20} weight="bold" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-sm font-bold text-[var(--ink-primary)]">NÃO TENHO PROJETO AINDA</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-bold text-[var(--ink-primary)]">
+                PRECISO DE UM ARQUITETO DE CONFIANÇA
+              </p>
+              <span className="rounded bg-[#182932] px-1.5 py-0.5 text-[10px] font-semibold text-[#5cd5d9]">
+                1º passo
+              </span>
+            </div>
             <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Conheça profissionais parceiros (arquitetos, engenheiros e projetistas) e solicite indicação.
+              Conecte-se a arquitetos curados pela Novo Lar, que desenvolvem o projeto e indicam
+              construtores e fornecedores homologados.
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setHasProject(true)}
+          aria-pressed={proj.hasProject === true}
+          className={`flex items-start gap-3.5 rounded-xl border p-5 text-left transition-all ${
+            proj.hasProject === true
+              ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent-primary)]"
+              : "border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]"
+          }`}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--ink-primary)] text-white">
+            <FileArrowUp size={20} weight="bold" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-[var(--ink-primary)]">
+              JÁ TENHO PROJETO ARQUITETÔNICO
+            </p>
+            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+              Envie seus arquivos em PDF, DWG ou imagem para avançarmos para orçamento e execução
+              da obra.
             </p>
           </div>
         </button>
@@ -272,12 +304,13 @@ export function Step04Projects() {
       {proj.hasProject === false && (
         <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-5">
           <div>
-            <h2 className="text-base font-bold text-[var(--ink-primary)]">
-              Profissionais Técnicos Parceiros
+            <h2 className="text-base text-[var(--ink-primary)]">
+              Arquitetos e Parceiros Técnicos Recomendados
             </h2>
-            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Você pode continuar a jornada com documentos pendentes; a avaliação técnica completa da
-              construção dependerá do envio dos projetos necessários.
+            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Comece escolhendo ou solicitando a indicação de um arquiteto de confiança. Além de
+              desenvolver o projeto, ele orientará a escolha dos construtores e fornecedores
+              parceiros ideais para o padrão da sua residência.
             </p>
           </div>
 

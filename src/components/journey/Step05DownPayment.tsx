@@ -7,27 +7,41 @@ import { DOWN_PAYMENT_LABELS } from "@/lib/seedData";
 import { formatCurrencyBRL } from "@/lib/integrations";
 import type { DownPaymentMethod } from "@/types/platform";
 
-const PRESET_PERCENTAGES = [10, 20, 30, 40, 50];
+const MIN_DOWN_PAYMENT_PCT = 20;
+const PRESET_PERCENTAGES = [20, 30, 40, 50, 60];
 
 function PixIcon({ className = "" }: { className?: string }) {
   return (
     <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      viewBox="0 0 48 48"
       fill="none"
       aria-hidden="true"
       className={className}
     >
+      {/* Contorno oficial do losango Pix (estilo Icons8 outline) */}
       <path
-        d="M7.64 4.22a3.3 3.3 0 0 1 4.67 0l3.09 3.09a1.4 1.4 0 0 1 0 1.98l-3.09 3.09a3.3 3.3 0 0 1-4.67 0L4.55 9.29a1.4 1.4 0 0 1 0-1.98l3.09-3.09Z"
+        d="M21.17 5.83a4 4 0 0 1 5.66 0l15.34 15.34a4 4 0 0 1 0 5.66L26.83 42.17a4 4 0 0 1-5.66 0L5.83 26.83a4 4 0 0 1 0-5.66L21.17 5.83Z"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Curvas internas características do símbolo Pix */}
+      <path
+        d="M11.6 15.4h4.2c1.2 0 2.35.48 3.2 1.32l3.8 3.8a1.7 1.7 0 0 0 2.4 0l3.8-3.8a4.53 4.53 0 0 1 3.2-1.32h4.2"
+        stroke="currentColor"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <path
-        d="M11.69 11.62a3.3 3.3 0 0 1 4.67 0l3.09 3.09a1.4 1.4 0 0 1 0 1.98l-3.09 3.09a3.3 3.3 0 0 1-4.67 0l-3.09-3.09a1.4 1.4 0 0 1 0-1.98l3.09-3.09Z"
+        d="M11.6 32.6h4.2c1.2 0 2.35-.48 3.2-1.32l3.8-3.8a1.7 1.7 0 0 1 2.4 0l3.8 3.8a4.53 4.53 0 0 0 3.2 1.32h4.2"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
@@ -69,21 +83,25 @@ export function Step05DownPayment() {
 
   const setPercentage = (pct: number | null) => {
     setError(null);
-    const clamped =
-      pct === null ? null : Math.max(1, Math.min(100, Math.round(pct)));
+    const normalized =
+      pct === null ? null : Math.min(100, Math.max(0, Math.round(pct)));
     const estimatedAmount =
-      clamped && referenceCapital ? Math.round((referenceCapital * clamped) / 100) : null;
+      normalized && normalized >= MIN_DOWN_PAYMENT_PCT && referenceCapital
+        ? Math.round((referenceCapital * normalized) / 100)
+        : null;
 
     updateActiveJourney(
       (prev) => ({
         ...prev,
         downPayment: {
           ...prev.downPayment,
-          percentage: clamped,
+          percentage: normalized,
           approximateAmount: estimatedAmount,
         },
       }),
-      clamped ? `Definiu entrada de ${clamped}%` : undefined
+      normalized && normalized >= MIN_DOWN_PAYMENT_PCT
+        ? `Definiu entrada de ${normalized}%`
+        : undefined
     );
   };
 
@@ -92,8 +110,8 @@ export function Step05DownPayment() {
       setError("Selecione uma forma de pagamento inicial (Pix, Transferência ou Cartão).");
       return;
     }
-    if (!currentPct || currentPct < 1 || currentPct > 100) {
-      setError("Selecione ou informe o percentual de entrada (entre 1% e 100%).");
+    if (!currentPct || currentPct < MIN_DOWN_PAYMENT_PCT || currentPct > 100) {
+      setError("O percentual mínimo de entrada é de 20%. Selecione ou informe um valor entre 20% e 100%.");
       return;
     }
     setError(null);
@@ -172,7 +190,8 @@ export function Step05DownPayment() {
             Percentual disponível para entrada (%) <span className="text-red-700">*</span>
           </p>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-            Escolha o percentual estimado do valor total da obra que pretende destinar à entrada.
+            Entrada mínima de <strong>20%</strong>. Escolha o percentual estimado do valor total da
+            obra que pretende destinar à entrada.
           </p>
         </div>
 
@@ -203,13 +222,13 @@ export function Step05DownPayment() {
               htmlFor="downpayment-percentage"
               className="mb-1.5 block text-xs font-semibold text-[var(--ink-primary)]"
             >
-              Ou informe outro percentual
+              Ou informe outro percentual (mínimo 20%)
             </label>
             <div className="relative">
               <input
                 id="downpayment-percentage"
                 type="number"
-                min={1}
+                min={MIN_DOWN_PAYMENT_PCT}
                 max={100}
                 step={1}
                 value={currentPct ?? ""}

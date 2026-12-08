@@ -40,7 +40,7 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 }
 
@@ -58,14 +58,39 @@
     color: var(--ink-primary);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1,
   h2 {
     font-family: var(--font-display);
-    font-variation-settings: "SOFT" 100, "opsz" 48;
+    font-weight: 400;
     letter-spacing: -0.025em;
+  }
+
+  /* Scrollbar minimalista na cor do tema (petróleo #182932 + trilho transparente) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(24, 41, 50, 0.28) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(24, 41, 50, 0.26);
+    border-radius: 9999px;
+    transition: background-color 200ms ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(24, 41, 50, 0.55);
   }
 
   a[href],
@@ -93,6 +118,36 @@
   }
 }
 
+/* Tratamento fotográfico editorial inspirado na Revo (tons petróleo/ciano suaves + contraste refinado) */
+.revo-photo-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.revo-photo-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 41, 50, 0.08) 0%,
+    rgba(42, 123, 132, 0.14) 55%,
+    rgba(24, 41, 50, 0.24) 100%
+  );
+  mix-blend-mode: soft-light;
+}
+
+.revo-photo {
+  filter: saturate(0.86) contrast(1.06) brightness(0.99);
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1), filter 300ms ease;
+}
+
+.group:hover .revo-photo,
+.revo-photo-wrap:hover .revo-photo {
+  filter: saturate(0.94) contrast(1.07) brightness(1.01);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -102,4 +157,45 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Slider de duas bolinhas (DualRangeSlider) para filtro de metragem */
+.dual-range-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #182932;
+  box-shadow: 0 2px 6px rgba(24, 41, 50, 0.22);
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dual-range-thumb::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 3px 10px rgba(24, 41, 50, 0.3);
+}
+
+.dual-range-thumb::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  background: #182932;
+}
+
+.dual-range-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #182932;
+  box-shadow: 0 2px 6px rgba(24, 41, 50, 0.22);
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dual-range-thumb::-moz-range-thumb:hover {
+  transform: scale(1.12);
 }

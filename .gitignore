@@ -13,21 +13,30 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.pfx
+*.secret
+secrets/
 
 # debug
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
-# env files
+# env files and credentials (nunca subir para o GitHub)
+.env
 .env*
 !.env.example
+
+# database schemas, seeds and dumps (manter apenas localmente)
+*.sql
+database/*.sql
 
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
+next-env.ts
 next-env.d.ts
-
-.vercel

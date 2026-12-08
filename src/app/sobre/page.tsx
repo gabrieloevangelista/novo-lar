@@ -39,13 +39,13 @@ export default function SobrePage() {
               </div>
 
               <div className="lg:col-span-6">
-                <div className="overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
+                <div className="revo-photo-wrap overflow-hidden rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
                   <img
                     src="/images/sobre-lar-campo.jpg"
                     alt="Casa contemporânea no campo com varanda integrada à natureza no interior de São Paulo"
                     width={1200}
                     height={750}
-                    className="aspect-[16/10] w-full object-cover"
+                    className="revo-photo aspect-[16/10] w-full object-cover"
                   />
                 </div>
               </div>

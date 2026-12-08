@@ -6,15 +6,16 @@ const UUID_REGEX =
 
 export function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL?.trim();
-  return Boolean(url && url.startsWith("postgres"));
+  if (!url || !url.startsWith("postgres")) return false;
+  if (url.includes("SUA_SENHA") || url.includes("ep-seu-endpoint")) return false;
+  return true;
 }
 
 export function getSql() {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url || !url.startsWith("postgres")) {
+  if (!isDatabaseConfigured()) {
     return null;
   }
-  return neon(url);
+  return neon(process.env.DATABASE_URL!.trim());
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -20,6 +20,7 @@ import {
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { DualRangeSlider } from "@/components/ui/DualRangeSlider";
 import { usePlatform } from "@/context/PlatformContext";
 import { buildWhatsAppUrl } from "@/lib/integrations";
 import { DEVELOPMENT_TYPE_LABELS, INFRASTRUCTURE_OPTIONS } from "@/lib/seedData";
@@ -36,6 +37,32 @@ interface RemoteMeta {
 
 const metaCache = new Map<string, RemoteMeta>();
 const claimedOfficialImages = new Map<string, string>();
+
+// Fila com limite de concorrência (máximo 4 requisições por vez) para nunca travar o servidor nem o navegador
+const MAX_CONCURRENT_META_FETCHES = 4;
+let activeMetaFetches = 0;
+const pendingMetaQueue: Array<() => void> = [];
+
+function enqueueMetaFetch<T>(task: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      activeMetaFetches++;
+      task()
+        .then(resolve)
+        .catch(reject)
+        .finally(() => {
+          activeMetaFetches--;
+          const next = pendingMetaQueue.shift();
+          if (next) next();
+        });
+    };
+    if (activeMetaFetches < MAX_CONCURRENT_META_FETCHES) {
+      run();
+    } else {
+      pendingMetaQueue.push(run);
+    }
+  });
+}
 
 const METRAGEM_PRESETS = [
   { id: "all", label: "Qualquer metragem", min: 0, max: Infinity },
@@ -182,8 +209,31 @@ function LoteamentoItem({
 }) {
   const [meta, setMeta] = useState<RemoteMeta | null>(() => metaCache.get(dev.id) || null);
   const [candidateIdx, setCandidateIdx] = useState(0);
+  const [isVisible, setIsVisible] = useState(() => metaCache.has(dev.id));
+  const cardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    if (isVisible) return;
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "250px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isVisible]);
+
+  useEffect(() => {
+    if (!isVisible) return;
     if (metaCache.has(dev.id)) {
       setMeta(metaCache.get(dev.id)!);
       return;
@@ -196,9 +246,12 @@ function LoteamentoItem({
       state: dev.state,
       website: dev.website || "",
     });
-    fetch(`/api/loteamento-meta?${params.toString()}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: RemoteMeta | null) => {
+    enqueueMetaFetch(() =>
+      fetch(`/api/loteamento-meta?${params.toString()}`).then((res) =>
+        res.ok ? (res.json() as Promise<RemoteMeta>) : null
+      )
+    )
+      .then((data) => {
         if (!active || !data) return;
         metaCache.set(dev.id, data);
         setMeta(data);
@@ -209,7 +262,7 @@ function LoteamentoItem({
     return () => {
       active = false;
     };
-  }, [dev.id, dev.name, dev.slug, dev.city, dev.state, dev.website]);
+  }, [isVisible, dev.id, dev.name, dev.slug, dev.city, dev.state, dev.website]);
 
   const officialCandidates = useMemo(() => {
     const list: string[] = [];
@@ -268,9 +321,16 @@ function LoteamentoItem({
 
   if (viewMode === "list") {
     return (
-      <article className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--surface-canvas)] md:flex-row md:items-center">
+      <article
+        ref={cardRef}
+        className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--surface-canvas)] md:flex-row md:items-center"
+      >
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-[#f2f6f8] border border-[var(--border-subtle)]">
+          <Link
+            href={`/terrenos/${dev.slug}`}
+            aria-label={`Ver fotos e detalhes de ${dev.name}`}
+            className="revo-photo-wrap group/img relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#f2f6f8]"
+          >
             {photoUrl ? (
               <img
                 src={photoUrl}
@@ -279,14 +339,14 @@ function LoteamentoItem({
                 referrerPolicy="no-referrer"
                 onLoad={handleImageLoad}
                 onError={handleImageError}
-                className="h-full w-full object-cover"
+                className="revo-photo h-full w-full object-cover transition-transform duration-500 group-hover/img:scale-105"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-[#182932]/55">
                 <Buildings size={26} weight="duotone" aria-hidden="true" />
               </div>
             )}
-          </div>
+          </Link>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -298,6 +358,12 @@ function LoteamentoItem({
               {!isComingSoon && isNew && (
                 <span className="rounded bg-[var(--accent-primary)] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                   Novo
+                </span>
+              )}
+              {dev.developerName && (
+                <span className="inline-flex items-center gap-1 rounded bg-[#182932]/8 px-2 py-0.5 text-[10px] font-semibold text-[#182932]">
+                  <Buildings size={11} weight="duotone" aria-hidden="true" />
+                  {dev.developerName}
                 </span>
               )}
               {dev.landStandard && (
@@ -315,7 +381,12 @@ function LoteamentoItem({
             </div>
 
             <h2 className="mt-1 truncate text-base font-bold text-[var(--ink-primary)]">
-              {dev.name}
+              <Link
+                href={`/terrenos/${dev.slug}`}
+                className="transition-colors hover:text-[var(--accent-primary)]"
+              >
+                {dev.name}
+              </Link>
             </h2>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -340,7 +411,13 @@ function LoteamentoItem({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Link
+            href={`/terrenos/${dev.slug}`}
+            className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+          >
+            Ver fotos e detalhes
+          </Link>
           {waUrl ? (
             <a
               href={waUrl}
@@ -374,10 +451,17 @@ function LoteamentoItem({
   }
 
   return (
-    <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white transition-colors hover:border-[var(--border-strong)]">
+    <article
+      ref={cardRef}
+      className="flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white transition-colors hover:border-[var(--border-strong)]"
+    >
       <div>
         {/* Foto real do site oficial ou ícone minimalista quando não houver imagem */}
-        <div className="relative aspect-[16/10] w-full bg-gradient-to-br from-[#f3f6f8] to-[#e6eef1]">
+        <Link
+          href={`/terrenos/${dev.slug}`}
+          aria-label={`Ver fotos e detalhes de ${dev.name}`}
+          className="revo-photo-wrap group/img relative block aspect-[16/10] w-full bg-gradient-to-br from-[#f3f6f8] to-[#e6eef1]"
+        >
           {photoUrl ? (
             <img
               src={photoUrl}
@@ -386,7 +470,7 @@ function LoteamentoItem({
               referrerPolicy="no-referrer"
               onLoad={handleImageLoad}
               onError={handleImageError}
-              className="h-full w-full object-cover"
+              className="revo-photo h-full w-full object-cover transition-transform duration-500 group-hover/img:scale-105"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-4 text-center">
@@ -418,7 +502,7 @@ function LoteamentoItem({
               {LAND_STANDARD_LABELS[dev.landStandard]}
             </span>
           )}
-        </div>
+        </Link>
 
         <div className="p-4">
           <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
@@ -435,8 +519,20 @@ function LoteamentoItem({
           </div>
 
           <h2 className="mt-1.5 text-lg font-bold tracking-tight text-[var(--ink-primary)]">
-            {dev.name}
+            <Link
+              href={`/terrenos/${dev.slug}`}
+              className="transition-colors hover:text-[var(--accent-primary)]"
+            >
+              {dev.name}
+            </Link>
           </h2>
+
+          {dev.developerName && (
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-[#182932]/80">
+              <Buildings size={13} weight="duotone" className="text-[var(--accent-primary)]" aria-hidden="true" />
+              <span>Responsável: {dev.developerName}</span>
+            </p>
+          )}
 
           {/* Nota do Google + Site oficial */}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
@@ -461,8 +557,14 @@ function LoteamentoItem({
         </div>
       </div>
 
-      {/* Link direto de ação para o corretor responsável */}
-      <div className="border-t border-[var(--border-subtle)] p-4 pt-3">
+      {/* Ações: ver galeria completa ou falar com corretor */}
+      <div className="grid grid-cols-1 gap-2 border-t border-[var(--border-subtle)] p-4 pt-3">
+        <Link
+          href={`/terrenos/${dev.slug}`}
+          className="flex min-h-[40px] w-full items-center justify-center rounded-lg border border-[var(--border-strong)] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+        >
+          Ver fotos e detalhes
+        </Link>
         {waUrl ? (
           <a
             href={waUrl}
@@ -495,6 +597,52 @@ function LoteamentoItem({
   );
 }
 
+type QuickHighlight =
+  | "todos"
+  | "novos"
+  | "em_breve"
+  | "momentum"
+  | "jhsf"
+  | "cyrela"
+  | "alphaville"
+  | "senpar"
+  | "moura_leite"
+  | "swiss_park";
+
+const ITEMS_PER_PAGE = 12;
+
+function matchesGroupFilter(dev: Development, group: QuickHighlight): boolean {
+  const hay = `${dev.developerName} ${dev.name} ${dev.slug}`.toLowerCase();
+  switch (group) {
+    case "novos":
+      return Boolean(dev.isNew || dev.commercialStatus === "lancamento");
+    case "em_breve":
+      return dev.commercialStatus === "em_breve";
+    case "momentum":
+      return hay.includes("momentum");
+    case "jhsf":
+      return hay.includes("jhsf") || hay.includes("boa vista");
+    case "cyrela":
+      return hay.includes("cyrela") || hay.includes("heritage riviera");
+    case "alphaville":
+      return hay.includes("alphaville") || hay.includes("tambore");
+    case "senpar":
+      return (
+        hay.includes("senpar") ||
+        hay.includes("terras de são josé") ||
+        hay.includes("terras de sao jose") ||
+        hay.includes("xapada") ||
+        hay.includes("campos de santo")
+      );
+    case "moura_leite":
+      return hay.includes("moura leite") || hay.includes("altavista");
+    case "swiss_park":
+      return hay.includes("swiss park");
+    default:
+      return true;
+  }
+}
+
 function LoteamentosContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -512,11 +660,17 @@ function LoteamentosContent() {
   } = usePlatform();
 
   // Estado dos filtros laterais completos + pílulas rápidas
-  const [quickHighlight, setQuickHighlight] = useState<"todos" | "novos" | "em_breve" | "momentum">(
-    initialRegion === "momentum" ? "momentum" : "todos"
+  const [quickHighlight, setQuickHighlight] = useState<QuickHighlight>(
+    initialRegion === "momentum"
+      ? "momentum"
+      : initialRegion === "alphaville-sp"
+        ? "alphaville"
+        : "todos"
   );
   const [selectedRegionSlug, setSelectedRegionSlug] = useState(
-    initialRegion === "momentum" ? "all" : initialRegion
+    initialRegion === "momentum" || initialRegion === "alphaville-sp"
+      ? "all"
+      : initialRegion
   );
   const [selectedCity, setSelectedCity] = useState(initialCity);
   const [searchQuery, setSearchQuery] = useState("");
@@ -530,7 +684,9 @@ function LoteamentosContent() {
 
   const [showFilters, setShowFilters] = useState(true);
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [currentPage, setCurrentPage] = useState(1);
   const [contactedIds, setContactedIds] = useState<string[]>([]);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
 
   const activeRegions = useMemo(
     () => regions.filter((r) => r.active).sort((a, b) => a.displayOrder - b.displayOrder),
@@ -580,13 +736,9 @@ function LoteamentosContent() {
     return developments.filter((dev) => {
       if (!dev.isActive) return false;
 
-      // Destaques rápidos
-      if (quickHighlight === "novos") {
-        if (!dev.isNew && dev.commercialStatus !== "lancamento") return false;
-      } else if (quickHighlight === "em_breve") {
-        if (dev.commercialStatus !== "em_breve") return false;
-      } else if (quickHighlight === "momentum") {
-        if (!dev.developerName.toLowerCase().includes("momentum")) return false;
+      // Destaques rápidos e grupos/urbanizadoras
+      if (quickHighlight !== "todos" && !matchesGroupFilter(dev, quickHighlight)) {
+        return false;
       }
 
       // Região
@@ -656,6 +808,37 @@ function LoteamentosContent() {
     selectedInfra,
   ]);
 
+  // Volta para a página 1 sempre que qualquer filtro mudar
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    quickHighlight,
+    selectedRegionSlug,
+    selectedCity,
+    searchQuery,
+    selectedStandards,
+    metragemPresetId,
+    customMinArea,
+    customMaxArea,
+    minGoogleRating,
+    devTypeFilter,
+    selectedInfra,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDevelopments.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const paginatedDevelopments = filteredDevelopments.slice(
+    pageStartIndex,
+    pageStartIndex + ITEMS_PER_PAGE
+  );
+
+  const goToPage = (page: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, page));
+    setCurrentPage(clamped);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const handleContactBroker = (dev: Development) => {
     createPurchaseInterest({
       developmentId: dev.id,
@@ -664,15 +847,69 @@ function LoteamentosContent() {
     setContactedIds((prev) => (prev.includes(dev.id) ? prev : [...prev, dev.id]));
   };
 
-  const newCount = developments.filter(
-    (d) => d.isActive && (d.isNew || d.commercialStatus === "lancamento")
-  ).length;
-  const comingSoonCount = developments.filter(
-    (d) => d.isActive && d.commercialStatus === "em_breve"
-  ).length;
-  const momentumCount = developments.filter(
-    (d) => d.isActive && d.developerName.toLowerCase().includes("momentum")
-  ).length;
+  const activeDevs = useMemo(
+    () => developments.filter((d) => d.isActive),
+    [developments]
+  );
+
+  const allQuickFilterButtons: Array<{
+    id: QuickHighlight;
+    label: string;
+    count?: number;
+    tone?: "default" | "accent" | "amber";
+  }> = [
+    { id: "todos", label: "Todos", count: activeDevs.length, tone: "default" },
+    {
+      id: "novos",
+      label: "Novos",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "novos")).length,
+      tone: "accent",
+    },
+    {
+      id: "em_breve",
+      label: "Em breve",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "em_breve")).length,
+      tone: "amber",
+    },
+    {
+      id: "momentum",
+      label: "Momentum",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "momentum")).length,
+    },
+    {
+      id: "jhsf",
+      label: "JHSF",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "jhsf")).length,
+    },
+    {
+      id: "cyrela",
+      label: "Cyrela",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "cyrela")).length,
+    },
+    {
+      id: "alphaville",
+      label: "Alphaville",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "alphaville")).length,
+    },
+    {
+      id: "senpar",
+      label: "Terras de São José (Senpar)",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "senpar")).length,
+    },
+    {
+      id: "moura_leite",
+      label: "Moura Leite",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "moura_leite")).length,
+    },
+    {
+      id: "swiss_park",
+      label: "Swiss Park",
+      count: activeDevs.filter((d) => matchesGroupFilter(d, "swiss_park")).length,
+    },
+  ];
+  const quickFilterButtons = allQuickFilterButtons.filter(
+    (btn) => btn.id === "todos" || (btn.count ?? 0) > 0
+  );
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--surface-canvas)]">
@@ -718,55 +955,41 @@ function LoteamentosContent() {
           </p>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setQuickHighlight("todos")}
-              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                quickHighlight === "todos"
-                  ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-white"
-                  : "border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--ink-primary)]"
-              }`}
-            >
-              Todos
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuickHighlight("novos")}
-              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                quickHighlight === "novos"
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
-                  : "border-[var(--border-subtle)] bg-white text-[var(--accent-primary)] hover:border-[var(--accent-primary)]"
-              }`}
-            >
-              Novos ({newCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuickHighlight("em_breve")}
-              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                quickHighlight === "em_breve"
+            {quickFilterButtons.map((btn) => {
+              const active = quickHighlight === btn.id;
+              const activeCls =
+                btn.tone === "amber"
                   ? "border-amber-600 bg-amber-600 text-white"
-                  : "border-[var(--border-subtle)] bg-white text-amber-800 hover:border-amber-600"
-              }`}
-            >
-              Em breve ({comingSoonCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuickHighlight("momentum")}
-              className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                quickHighlight === "momentum"
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
-                  : "border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
-              }`}
-            >
-              Momentum ({momentumCount})
-            </button>
+                  : btn.tone === "default"
+                    ? "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-white"
+                    : "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white";
+              const idleCls =
+                btn.tone === "amber"
+                  ? "border-[var(--border-subtle)] bg-white text-amber-800 hover:border-amber-600"
+                  : "border-[var(--border-subtle)] bg-white text-[var(--ink-primary)] hover:border-[var(--accent-primary)]";
+
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() => setQuickHighlight(btn.id)}
+                  className={`min-h-[38px] rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active ? activeCls : idleCls
+                  }`}
+                >
+                  {btn.label}
+                  {typeof btn.count === "number" ? ` (${btn.count})` : ""}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Barra de controles: Toggle Filtros Laterais + Contador + Grade / Lista */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-3">
+        <div
+          ref={listTopRef}
+          className="mb-6 flex scroll-mt-20 flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] py-3"
+        >
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -782,8 +1005,14 @@ function LoteamentosContent() {
               <span>{showFilters ? "Ocultar filtros" : "Mostrar filtros"}</span>
             </button>
             <span className="text-xs font-medium text-[var(--ink-secondary)]">
-              {filteredDevelopments.length}{" "}
-              {filteredDevelopments.length === 1 ? "loteamento" : "loteamentos"}
+              {filteredDevelopments.length === 0
+                ? "0 loteamentos"
+                : `Mostrando ${pageStartIndex + 1}–${Math.min(
+                    pageStartIndex + ITEMS_PER_PAGE,
+                    filteredDevelopments.length
+                  )} de ${filteredDevelopments.length} ${
+                    filteredDevelopments.length === 1 ? "loteamento" : "loteamentos"
+                  }`}
             </span>
           </div>
 
@@ -821,10 +1050,13 @@ function LoteamentosContent() {
           </div>
         </div>
 
-        {/* Layout principal: Filtro Lateral Completo + Vitrine Simplificada */}
+        {/* Layout principal: Filtro Lateral Sticky + Vitrine Paginada */}
         <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
           {showFilters && (
-            <aside aria-label="Filtros completos de loteamentos" className="lg:col-span-3">
+            <aside
+              aria-label="Filtros completos de loteamentos"
+              className="lg:sticky lg:top-20 lg:col-span-3 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1"
+            >
               <div className="space-y-5 rounded-xl border border-[var(--border-subtle)] bg-white p-5">
                 <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink-primary)]">
@@ -883,15 +1115,23 @@ function LoteamentosContent() {
                   </div>
                 </div>
 
-                {/* Metragem do Lote */}
-                <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+                {/* Metragem do Lote (Slider duplo + presets) */}
+                <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
                   <CustomSelect
                     label="Metragem do lote"
                     value={metragemPresetId}
                     onChange={(val) => {
                       setMetragemPresetId(val);
-                      setCustomMinArea("");
-                      setCustomMaxArea("");
+                      const chosen = METRAGEM_PRESETS.find((m) => m.id === val);
+                      if (!chosen || chosen.id === "all") {
+                        setCustomMinArea("");
+                        setCustomMaxArea("");
+                      } else {
+                        setCustomMinArea(chosen.min > 0 ? String(chosen.min) : "");
+                        setCustomMaxArea(
+                          Number.isFinite(chosen.max) ? String(chosen.max) : ""
+                        );
+                      }
                     }}
                     options={METRAGEM_PRESETS.map((m) => ({
                       value: m.id,
@@ -899,35 +1139,24 @@ function LoteamentosContent() {
                     }))}
                   />
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label htmlFor="min-m2" className="mb-1 block text-[11px] text-[var(--ink-muted)]">
-                        Mínimo (m²)
-                      </label>
-                      <input
-                        id="min-m2"
-                        type="number"
-                        min={0}
-                        value={customMinArea}
-                        onChange={(e) => setCustomMinArea(e.target.value)}
-                        placeholder="Ex: 300"
-                        className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="max-m2" className="mb-1 block text-[11px] text-[var(--ink-muted)]">
-                        Máximo (m²)
-                      </label>
-                      <input
-                        id="max-m2"
-                        type="number"
-                        min={0}
-                        value={customMaxArea}
-                        onChange={(e) => setCustomMaxArea(e.target.value)}
-                        placeholder="Ex: 1000"
-                        className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs"
-                      />
-                    </div>
+                  <div className="pt-1">
+                    <p className="mb-2 text-[11px] font-medium text-[var(--ink-muted)]">
+                      Ajuste fino (mínimo e máximo)
+                    </p>
+                    <DualRangeSlider
+                      min={0}
+                      max={3500}
+                      step={50}
+                      minValue={customMinArea ? Number(customMinArea) : 0}
+                      maxValue={customMaxArea ? Math.min(3500, Number(customMaxArea)) : 3500}
+                      ariaLabelMin="Metragem mínima em m²"
+                      ariaLabelMax="Metragem máxima em m²"
+                      onChange={(nextMin, nextMax) => {
+                        setMetragemPresetId("all");
+                        setCustomMinArea(nextMin > 0 ? String(nextMin) : "");
+                        setCustomMaxArea(nextMax < 3500 ? String(nextMax) : "");
+                      }}
+                    />
                   </div>
                 </div>
 
@@ -1032,7 +1261,7 @@ function LoteamentosContent() {
               </div>
             ) : viewMode === "list" ? (
               <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white">
-                {filteredDevelopments.map((dev) => {
+                {paginatedDevelopments.map((dev) => {
                   const partner = dev.partnerId
                     ? realEstatePartners.find((p) => p.id === dev.partnerId)
                     : undefined;
@@ -1054,7 +1283,7 @@ function LoteamentosContent() {
                   showFilters ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"
                 }`}
               >
-                {filteredDevelopments.map((dev) => {
+                {paginatedDevelopments.map((dev) => {
                   const partner = dev.partnerId
                     ? realEstatePartners.find((p) => p.id === dev.partnerId)
                     : undefined;
@@ -1070,6 +1299,58 @@ function LoteamentosContent() {
                   );
                 })}
               </div>
+            )}
+
+            {/* Paginação */}
+            {filteredDevelopments.length > ITEMS_PER_PAGE && (
+              <nav
+                aria-label="Paginação de loteamentos"
+                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-3"
+              >
+                <span className="text-xs text-[var(--ink-muted)]">
+                  Página <strong className="font-mono text-[var(--ink-primary)]">{safePage}</strong>{" "}
+                  de <strong className="font-mono text-[var(--ink-primary)]">{totalPages}</strong>
+                </span>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => goToPage(safePage - 1)}
+                    className="min-h-[36px] rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-canvas)] disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
+                    const isCurrent = pageNum === safePage;
+                    return (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => goToPage(pageNum)}
+                        aria-current={isCurrent ? "page" : undefined}
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-xs font-semibold transition-colors ${
+                          isCurrent
+                            ? "border-[#182932] bg-[#182932] text-white"
+                            : "border-[var(--border-subtle)] bg-white text-[var(--ink-secondary)] hover:border-[#182932]"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => goToPage(safePage + 1)}
+                    className="min-h-[36px] rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--surface-canvas)] disabled:opacity-40"
+                  >
+                    Próxima
+                  </button>
+                </div>
+              </nav>
             )}
           </div>
         </div>

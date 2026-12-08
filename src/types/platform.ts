@@ -313,6 +313,8 @@ export interface ClientJourneyRecord {
     email: string;
     whatsapp: string;
     document?: string;
+    profession?: string;
+    familyIncome?: string;
     constructionPurpose?: "morar" | "investir" | "";
     lgpdAccepted: boolean;
     lgpdAcceptedAt: string | null;

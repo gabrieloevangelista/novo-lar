@@ -1,3 +1,5 @@
-import AdminPage from "@/app/admin/page";
+import { notFound } from "next/navigation";
 
-export default AdminPage;
+export default function LegacyAdminLoginPage() {
+  notFound();
+}
