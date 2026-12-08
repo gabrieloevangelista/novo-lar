@@ -149,6 +149,16 @@ function GoogleRatingDisplay({
   );
 }
 
+function getIllustrativeFallback(dev: Development): string {
+  if (dev.landStandard === "ultra_luxo" || dev.landStandard === "altissimo") {
+    return "/images/hero-casa-campo.jpg";
+  }
+  if (dev.landStandard === "alto") {
+    return "/images/sobre-lar-campo.jpg";
+  }
+  return "/images/casa-medio-padrao.jpg";
+}
+
 function LoteamentoItem({
   dev,
   partner,
@@ -192,7 +202,10 @@ function LoteamentoItem({
     };
   }, [dev.id, dev.name, dev.city, dev.state, dev.website]);
 
-  const photoUrl = !imgFailed ? dev.coverImageUrl || meta?.imageUrl || null : null;
+  const officialPhotoUrl = !imgFailed ? dev.coverImageUrl || meta?.imageUrl || null : null;
+  const fallbackPhotoUrl = getIllustrativeFallback(dev);
+  const photoUrl = officialPhotoUrl || fallbackPhotoUrl;
+  const isIllustrative = !officialPhotoUrl;
   const rating = dev.googleRating ?? meta?.googleRating ?? null;
   const reviewsCount = dev.googleReviewsCount ?? meta?.googleReviewsCount ?? null;
   const googleMapsUrl =
@@ -221,18 +234,16 @@ function LoteamentoItem({
       <article className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-[var(--surface-canvas)] md:flex-row md:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-[var(--surface-subtle)]">
-            {photoUrl ? (
-              <img
-                src={photoUrl}
-                alt={dev.name}
-                onError={() => setImgFailed(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-[var(--ink-muted)]">
-                <Buildings size={26} weight="duotone" aria-hidden="true" />
-              </div>
-            )}
+            <img
+              src={photoUrl}
+              alt={dev.name}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (!imgFailed) setImgFailed(true);
+              }}
+              className="h-full w-full object-cover"
+            />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -323,22 +334,22 @@ function LoteamentoItem({
   return (
     <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white transition-colors hover:border-[var(--border-strong)]">
       <div>
-        {/* Foto Real do Empreendimento */}
+        {/* Foto Real do Empreendimento (ou ilustrativa caso o site oficial não disponibilize) */}
         <div className="relative aspect-[16/10] w-full bg-[var(--surface-subtle)]">
-          {photoUrl ? (
-            <img
-              src={photoUrl}
-              alt={dev.name}
-              onError={() => setImgFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-4 text-center text-[var(--ink-muted)]">
-              <Buildings size={34} weight="duotone" aria-hidden="true" />
-              <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                {dev.city}/{dev.state}
-              </span>
-            </div>
+          <img
+            src={photoUrl}
+            alt={dev.name}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => {
+              if (!imgFailed) setImgFailed(true);
+            }}
+            className="h-full w-full object-cover"
+          />
+          {isIllustrative && (
+            <span className="absolute right-2.5 bottom-2.5 rounded bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-xs">
+              Imagem ilustrativa
+            </span>
           )}
 
           {/* Labels NOVO / EM BREVE */}

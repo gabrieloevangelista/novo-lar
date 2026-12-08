@@ -1896,17 +1896,40 @@ const ALPHAVILLE_DEVELOPMENTS: Development[] = ALPHAVILLE_SP_RESIDENTIALS.filter
   lastCommercialUpdate: REFERENCE_UPDATE_DATE,
 }));
 
+const OFFICIAL_WEBSITES_BY_ID: Record<string, string> = {
+  "dev-ecoville-atibaia": "https://ecovilleclub.com.br/",
+  "dev-residencial-brumana": "https://residencialbrumana.com.br/",
+  "dev-residencial-una": "https://www.longitude.com.br/",
+  "dev-campos-santo-antonio": "https://camposdesantoantonio.com.br/",
+  "dev-parque-ytu-xapada": "https://www.parqueytuxapada.com.br/",
+  "dev-terras-sao-jose": "https://www.terrasdesaojose2.com.br/",
+  "dev-helvetia-polo-country": "https://www.helvetiapolo.com.br/",
+  "dev-reserva-petrus-indaiatuba": "https://www.reservapetrus.com/",
+  "dev-miraj-paulinia": "https://mirajpaulinia.com.br/",
+  "dev-terras-da-fazenda-paulinia": "https://terrasdafazendapaulinia.com.br/",
+  "dev-fazenda-alvorada": "https://fazendalvorada.com.br/",
+  "dev-ibiti-royal-sorocaba": "https://parqueibiti.com.br/",
+  "dev-terras-santa-cristina": "https://www.momentum.com.br/",
+  "dev-riviera-santa-cristina-1": "https://rivieradesantacristina.com.br/",
+  "dev-riviera-santa-cristina-2": "https://rivieradesantacristina.com.br/",
+  "dev-riviera-santa-cristina-3": "https://rivieradesantacristina.com.br/",
+  "dev-riviera-santa-cristina-4": "https://rivieradesantacristina.com.br/",
+  "dev-riviera-santa-cristina-5": "https://rivieradesantacristina.com.br/",
+  "dev-riviera-santa-cristina-13": "https://rivieradesantacristina.com.br/",
+};
+
 export const INITIAL_DEVELOPMENTS: Development[] = [
   ...BASE_DEVELOPMENTS,
   ...ALPHAVILLE_DEVELOPMENTS,
 ].map((dev) => {
   const spec = DEVELOPMENT_SPECS_BY_ID[dev.id];
-  if (!spec) return dev;
+  const officialWebsite = OFFICIAL_WEBSITES_BY_ID[dev.id];
   return {
     ...dev,
-    landStandard: dev.landStandard || spec.landStandard,
-    minLotAreaM2: dev.minLotAreaM2 ?? spec.minLotAreaM2,
-    maxLotAreaM2: dev.maxLotAreaM2 ?? spec.maxLotAreaM2,
+    website: officialWebsite || dev.website,
+    landStandard: dev.landStandard || spec?.landStandard,
+    minLotAreaM2: dev.minLotAreaM2 ?? spec?.minLotAreaM2 ?? null,
+    maxLotAreaM2: dev.maxLotAreaM2 ?? spec?.maxLotAreaM2 ?? null,
   };
 });
 

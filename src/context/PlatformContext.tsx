@@ -173,7 +173,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
                 return {
                   ...d,
                   regionId: seedMatch.regionId,
-                  website: d.website || seedMatch.website,
+                  website: seedMatch.website || d.website,
                   isNew: d.isNew ?? seedMatch.isNew,
                   landStandard: d.landStandard || seedMatch.landStandard,
                   minLotAreaM2: d.minLotAreaM2 ?? seedMatch.minLotAreaM2,
