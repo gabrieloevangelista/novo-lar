@@ -238,11 +238,11 @@ export function AdminRealEstateTab() {
 
   return (
     <div className="space-y-8">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <button
           type="button"
           onClick={startNewDevelopment}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold uppercase text-white"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold uppercase text-white transition hover:opacity-95"
         >
           <Plus size={15} weight="bold" aria-hidden="true" />
           Novo Empreendimento
@@ -250,12 +250,12 @@ export function AdminRealEstateTab() {
         <button
           type="button"
           onClick={handleDownloadDevCsvTemplate}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:border-[#182932]"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[#182932]"
         >
           <DownloadSimple size={15} aria-hidden="true" />
           Modelo (.csv)
         </button>
-        <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#182932] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#101d24]">
+        <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#182932] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#101d24]">
           <UploadSimple size={15} aria-hidden="true" />
           <span>Importar em massa (.csv)</span>
           <input

@@ -1,17 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCircle,
   ClipboardText,
   ClockCountdown,
   FilePdf,
-  Handshake,
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
 import {
-  CONTRACT_STATUS_LABELS,
   PROPOSAL_STATUS_LABELS,
   TECH_EVAL_STATUS_LABELS,
 } from "@/lib/seedData";
@@ -20,6 +18,8 @@ import { DestinationHouseIllustration } from "@/components/DestinationHouseIllus
 
 const SLA_HOURS = 72;
 const SLA_MS = SLA_HOURS * 60 * 60 * 1000;
+const PRIORITY_WINDOW_HOURS = 24;
+const PRIORITY_WINDOW_MS = PRIORITY_WINDOW_HOURS * 60 * 60 * 1000;
 
 function AnalysisCountdown72h({
   submittedAt,
@@ -29,19 +29,27 @@ function AnalysisCountdown72h({
   protocol: string | null;
 }) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const fallbackStartRef = useRef<number>(Date.now());
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  const startMs = submittedAt ? new Date(submittedAt).getTime() : nowMs;
-  const safeStartMs = Number.isFinite(startMs) ? startMs : nowMs;
+  const parsedStart = submittedAt ? new Date(submittedAt).getTime() : NaN;
+  const safeStartMs = Number.isFinite(parsedStart) ? parsedStart : fallbackStartRef.current;
   const deadlineMs = safeStartMs + SLA_MS;
-  const remainingMs = Math.max(0, deadlineMs - nowMs);
-  const elapsedMs = Math.min(SLA_MS, Math.max(0, nowMs - safeStartMs));
-  const remainingRatio = remainingMs / SLA_MS;
-  const elapsedPercent = Math.min(100, Math.max(0, (elapsedMs / SLA_MS) * 100));
+  const rawRemainingMs = deadlineMs - nowMs;
+  const isPriorityWindow = rawRemainingMs <= 0;
+
+  // Se o prazo inicial de 72h já passou, exibe uma contagem regressiva ativa de janela prioritária (24h)
+  const activeTotalMs = isPriorityWindow ? PRIORITY_WINDOW_MS : SLA_MS;
+  const remainingMs = isPriorityWindow
+    ? Math.max(0, PRIORITY_WINDOW_MS - ((nowMs - deadlineMs) % PRIORITY_WINDOW_MS))
+    : Math.max(0, rawRemainingMs);
+  const elapsedMs = Math.min(activeTotalMs, Math.max(0, activeTotalMs - remainingMs));
+  const remainingRatio = remainingMs / activeTotalMs;
+  const elapsedPercent = Math.min(100, Math.max(0, (elapsedMs / activeTotalMs) * 100));
 
   const totalSeconds = Math.floor(remainingMs / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -49,7 +57,6 @@ function AnalysisCountdown72h({
   const seconds = totalSeconds % 60;
 
   const pad = (n: number) => String(n).padStart(2, "0");
-  const isExpired = remainingMs === 0;
 
   // Geometria do relógio circular (SVG)
   const radius = 48;
@@ -59,7 +66,7 @@ function AnalysisCountdown72h({
   return (
     <div className="overflow-hidden rounded-2xl border border-[#182932]/15 bg-[#182932] p-6 text-white shadow-[0_16px_40px_rgba(24,41,50,0.16)]">
       <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
-        {/* Relógio circular com barra radial de 72h */}
+        {/* Relógio circular com barra radial */}
         <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
           <svg
             viewBox="0 0 120 120"
@@ -113,9 +120,11 @@ function AnalysisCountdown72h({
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             <ClockCountdown size={18} weight="duotone" className="text-[#5cd5d9]" aria-hidden="true" />
             <span className="mt-0.5 font-mono text-xl font-bold tabular-nums text-white">
-              {hours}h
+              {pad(hours)}h
             </span>
-            <span className="text-[10px] font-medium text-white/65">de 72h</span>
+            <span className="text-[10px] font-medium text-white/65">
+              {isPriorityWindow ? "prioridade" : "de 72h"}
+            </span>
           </div>
         </div>
 
@@ -124,7 +133,9 @@ function AnalysisCountdown72h({
           <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5cd5d9]/15 px-3 py-1 text-[11px] font-semibold text-[#5cd5d9]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#5cd5d9]" />
-              Em análise pela equipe técnica
+              {isPriorityWindow
+                ? "Análise em prioridade máxima"
+                : "Em análise pela equipe técnica"}
             </span>
             {protocol && (
               <span className="font-mono text-[11px] text-white/65">
@@ -135,41 +146,40 @@ function AnalysisCountdown72h({
 
           <div>
             <h2 className="text-lg font-medium tracking-tight text-white sm:text-xl">
-              {isExpired
+              {isPriorityWindow
                 ? "Retorno sendo finalizado pela nossa equipe"
                 : "Prazo de retorno garantido em até 72 horas"}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-white/75">
-              Nossa equipe está analisando o seu terreno, os projetos e a estrutura financeira para
-              apresentar a proposta e a recomendação técnica ideal.
+              {isPriorityWindow
+                ? "Sua ficha está em fila prioritária. Nossa equipe está concluindo a proposta e a recomendação técnica para o seu projeto."
+                : "Nossa equipe está analisando o seu terreno, os projetos e a estrutura financeira para apresentar a proposta e a recomendação técnica ideal."}
             </p>
           </div>
 
-          {/* Cronômetro digital */}
-          {!isExpired && (
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <div className="rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-center">
-                <span className="block font-mono text-lg font-bold tabular-nums text-white">
-                  {pad(hours)}
-                </span>
-                <span className="text-[10px] uppercase tracking-wider text-white/60">Horas</span>
-              </div>
-              <span className="font-mono text-base font-bold text-[#5cd5d9]">:</span>
-              <div className="rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-center">
-                <span className="block font-mono text-lg font-bold tabular-nums text-white">
-                  {pad(minutes)}
-                </span>
-                <span className="text-[10px] uppercase tracking-wider text-white/60">Min</span>
-              </div>
-              <span className="font-mono text-base font-bold text-[#5cd5d9]">:</span>
-              <div className="rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-center">
-                <span className="block font-mono text-lg font-bold tabular-nums text-[#5cd5d9]">
-                  {pad(seconds)}
-                </span>
-                <span className="text-[10px] uppercase tracking-wider text-white/60">Seg</span>
-              </div>
+          {/* Cronômetro digital sempre visível em contagem regressiva real */}
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+            <div className="min-w-[60px] rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-center">
+              <span className="block font-mono text-lg font-bold tabular-nums text-white">
+                {pad(hours)}
+              </span>
+              <span className="text-[10px] uppercase tracking-wider text-white/60">Horas</span>
             </div>
-          )}
+            <span className="font-mono text-base font-bold text-[#5cd5d9]">:</span>
+            <div className="min-w-[60px] rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-center">
+              <span className="block font-mono text-lg font-bold tabular-nums text-white">
+                {pad(minutes)}
+              </span>
+              <span className="text-[10px] uppercase tracking-wider text-white/60">Min</span>
+            </div>
+            <span className="font-mono text-base font-bold text-[#5cd5d9]">:</span>
+            <div className="min-w-[60px] rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-center">
+              <span className="block font-mono text-lg font-bold tabular-nums text-[#5cd5d9]">
+                {pad(seconds)}
+              </span>
+              <span className="text-[10px] uppercase tracking-wider text-white/60">Seg</span>
+            </div>
+          </div>
 
           {/* Barra horizontal de acompanhamento do prazo */}
           <div className="space-y-1.5 pt-1">
@@ -181,7 +191,11 @@ function AnalysisCountdown72h({
             </div>
             <div className="flex flex-wrap justify-between gap-2 text-[11px] text-white/65">
               <span>Enviado: {formatDateTimeBR(submittedAt)}</span>
-              <span>Previsão máxima: {formatDateTimeBR(new Date(deadlineMs).toISOString())}</span>
+              <span>
+                {isPriorityWindow
+                  ? "Atualização prioritária em andamento"
+                  : `Previsão máxima: ${formatDateTimeBR(new Date(deadlineMs).toISOString())}`}
+              </span>
             </div>
           </div>
         </div>
@@ -390,7 +404,7 @@ export function Steps10To13Status({ stepNumber }: { stepNumber: 10 | 11 | 12 | 1
           </h1>
           <p className="mt-2 text-sm text-[var(--ink-secondary)]">
             {chosenProposal
-              ? "Recebemos sua escolha com sucesso. Agora nossa equipe fará a conexão direta com o parceiro selecionado — aguarde o contato do consultor responsável."
+              ? "Recebemos sua escolha com sucesso. Agora nossa equipe fará a conexão direta com o parceiro selecionado. Aguarde o contato do consultor responsável."
               : "Compare as propostas preparadas pelos nossos parceiros homologados, visualize os PDFs e escolha a opção ideal para avançar."}
           </p>
         </div>
@@ -713,44 +727,5 @@ export function Steps10To13Status({ stepNumber }: { stepNumber: 10 | 11 | 12 | 1
     );
   }
 
-  // Etapa 13 — Contratação
-  const contracted = activeJourney.contract.status === "contratado";
-  return (
-    <section aria-labelledby="step-13-heading" className="space-y-6">
-      <div className="border-b border-[var(--border-subtle)] pb-5">
-        <span className="text-xs font-medium text-[var(--ink-muted)]">
-          Etapa 13 de 13
-        </span>
-        <h1
-          id="step-13-heading"
-          className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--ink-primary)]"
-        >
-          Conexão com Construtores e Contratação
-        </h1>
-      </div>
-
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-5">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase text-[var(--ink-muted)]">
-          <Handshake size={17} aria-hidden="true" />
-          <span>Status da contratação</span>
-        </div>
-        <p className="mt-2 text-xl font-bold text-[var(--ink-primary)]">
-          {CONTRACT_STATUS_LABELS[activeJourney.contract.status]}
-        </p>
-        {activeJourney.contract.notes && (
-          <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-            {activeJourney.contract.notes}
-          </p>
-        )}
-      </div>
-
-      <DestinationHouseIllustration contracted={contracted} />
-
-      <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
-        Nota de escopo: a plataforma é responsável pela organização e condução das etapas de
-        viabilização até a conexão com os construtores. A execução da obra e a entrega da casa são
-        de responsabilidade direta do construtor contratado.
-      </p>
-    </section>
-  );
+  return null;
 }

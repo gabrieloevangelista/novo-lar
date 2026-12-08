@@ -168,7 +168,7 @@ export function Step03Land() {
     <section aria-labelledby="step-03-heading" className="space-y-6">
       <div className="border-b border-[var(--border-subtle)] pb-5">
         <span className="text-xs font-medium text-[var(--ink-muted)]">
-          Etapa 03 de 13
+          Etapa 03 de 12
         </span>
         <h1
           id="step-03-heading"

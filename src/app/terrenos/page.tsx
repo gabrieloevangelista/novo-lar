@@ -1007,7 +1007,7 @@ function LoteamentosContent() {
             <span className="text-xs font-medium text-[var(--ink-secondary)]">
               {filteredDevelopments.length === 0
                 ? "0 loteamentos"
-                : `Mostrando ${pageStartIndex + 1}–${Math.min(
+                : `Mostrando ${pageStartIndex + 1} a ${Math.min(
                     pageStartIndex + ITEMS_PER_PAGE,
                     filteredDevelopments.length
                   )} de ${filteredDevelopments.length} ${

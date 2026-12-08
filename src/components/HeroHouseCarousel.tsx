@@ -72,7 +72,7 @@ export function HeroHouseCarousel() {
           <img
             key={slide.src}
             src={slide.src}
-            alt={`${slide.title} — ${slide.subtitle}`}
+            alt={`${slide.title}, ${slide.subtitle}`}
             width={1600}
             height={1000}
             loading={idx === 0 ? "eager" : "lazy"}

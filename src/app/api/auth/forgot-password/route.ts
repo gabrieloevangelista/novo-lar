@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
             body: JSON.stringify({
               from: fromEmail,
               to: [tokenInfo.email],
-              subject: "Redefinição de senha — Novo Lar",
+              subject: "Redefinição de senha | Novo Lar",
               html: `
                 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #182932; max-width: 520px; margin: 0 auto; padding: 24px;">
                   <h2 style="font-weight: 500; margin-bottom: 12px;">Redefinição de senha</h2>

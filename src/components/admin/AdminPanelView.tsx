@@ -275,7 +275,7 @@ export function AdminPanelView() {
         {
           id: "leads",
           label: "Gestão de Leads",
-          subtitle: "Clique em um cliente para abrir a ficha, avaliar etapas 11 a 13 e publicar propostas",
+          subtitle: "Clique em um cliente para abrir a ficha, avaliar etapas 11 e 12 e publicar propostas",
           icon: Users,
           badge: journeys.length,
         },

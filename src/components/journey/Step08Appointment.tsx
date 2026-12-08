@@ -105,7 +105,7 @@ export function Step08Appointment() {
     <section aria-labelledby="step-08-heading" className="space-y-6">
       <div className="border-b border-[var(--border-subtle)] pb-5">
         <span className="text-xs font-medium text-[var(--ink-muted)]">
-          Etapa 08 de 13
+          Etapa 08 de 12
         </span>
         <h1
           id="step-08-heading"

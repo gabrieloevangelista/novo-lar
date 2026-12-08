@@ -101,6 +101,7 @@ interface PlatformContextValue {
     updater: (prev: ClientJourneyRecord) => ClientJourneyRecord,
     logAction?: string
   ) => void;
+  deleteJourneyById: (journeyId: string) => void;
 
   // Admin catalog CRUD
   upsertRegion: (region: Region) => void;
@@ -373,7 +374,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   };
 
   const goToStep = (stepNumber: number) => {
-    const clamped = Math.max(1, Math.min(13, stepNumber));
+    const clamped = Math.max(1, Math.min(12, stepNumber));
     updateActiveJourney((prev) => ({ ...prev, currentStep: clamped }));
   };
 
@@ -665,6 +666,23 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const deleteJourneyById: PlatformContextValue["deleteJourneyById"] = (journeyId) => {
+    setState((prev) => {
+      const remaining = prev.journeys.filter((j) => j.id !== journeyId);
+      const nextActiveId =
+        prev.activeJourneyId === journeyId ? remaining[0]?.id || "" : prev.activeJourneyId;
+      return {
+        ...prev,
+        journeys: remaining,
+        activeJourneyId: nextActiveId,
+        purchaseInterests: prev.purchaseInterests.filter((i) => i.journeyId !== journeyId),
+      };
+    });
+    if (databaseMode) {
+      postJson("/api/platform/journey", { journeyId }, "DELETE");
+    }
+  };
+
   const upsertRegion = (region: Region) => {
     setState((prev) => {
       const exists = prev.regions.some((r) => r.id === region.id);
@@ -917,6 +935,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         loginAdmin,
         logoutAdmin,
         updateJourneyById,
+        deleteJourneyById,
         upsertRegion,
         deleteRegion,
         upsertDevelopment,

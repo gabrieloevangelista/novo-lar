@@ -108,7 +108,7 @@ export function DestinationHouseIllustration({
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
             {contracted
               ? "Todas as etapas de viabilização foram concluídas e a conexão com o construtor foi formalizada."
-              : "Organize as 13 etapas de viabilização até a conexão com os construtores."}
+              : "Organize as 12 etapas de viabilização até a escolha da proposta."}
           </p>
         </div>
       </div>

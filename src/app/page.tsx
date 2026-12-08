@@ -348,7 +348,7 @@ export default function HomePage() {
                   </ol>
 
                   <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--ink-muted)]">
-                    <span>13 estações até a contratação</span>
+                    <span>12 estações até a proposta</span>
                     <Link
                       href="/jornada"
                       className="font-semibold text-[var(--ink-secondary)] hover:underline"

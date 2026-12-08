@@ -312,7 +312,7 @@ export default function DevelopmentDetailPage() {
                   <>
                     <img
                       src={activePhotoUrl}
-                      alt={`${dev.name} — foto ${safePhotoIndex + 1}`}
+                      alt={`${dev.name}, foto ${safePhotoIndex + 1}`}
                       referrerPolicy="no-referrer"
                       onLoad={(e) => handlePhotoLoad(activePhotoUrl, e)}
                       onError={() => markPhotoFailed(activePhotoUrl)}
@@ -434,7 +434,7 @@ export default function DevelopmentDetailPage() {
                         >
                           <img
                             src={imgUrl}
-                            alt={`${dev.name} — miniatura ${idx + 1}`}
+                            alt={`${dev.name}, miniatura ${idx + 1}`}
                             loading="lazy"
                             referrerPolicy="no-referrer"
                             onLoad={(e) => handlePhotoLoad(imgUrl, e)}
@@ -828,7 +828,7 @@ export default function DevelopmentDetailPage() {
           >
             <div className="mb-3 flex w-full items-center justify-between text-xs text-white/80">
               <span>
-                {dev.name} — Foto {safePhotoIndex + 1} de {galleryPhotos.length}
+                {dev.name} • Foto {safePhotoIndex + 1} de {galleryPhotos.length}
               </span>
               <button
                 type="button"
@@ -844,7 +844,7 @@ export default function DevelopmentDetailPage() {
             <div className="relative flex w-full items-center justify-center">
               <img
                 src={activePhotoUrl}
-                alt={`${dev.name} — foto ampliada ${safePhotoIndex + 1}`}
+                alt={`${dev.name}, foto ampliada ${safePhotoIndex + 1}`}
                 referrerPolicy="no-referrer"
                 className="max-h-[72dvh] max-w-full rounded-xl object-contain shadow-2xl"
               />

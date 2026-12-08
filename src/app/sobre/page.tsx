@@ -130,7 +130,7 @@ export default function SobrePage() {
                   A ponte desde a captação do recurso até a conexão com os construtores
                 </h2>
                 <p className="text-base leading-relaxed text-[var(--ink-muted)]">
-                  A Novo Lar nasceu para substituir formulários soltos por uma trilha visual de 13
+                  A Novo Lar nasceu para substituir formulários soltos por uma trilha visual de 12
                   etapas reais. Primeiro entendemos a estrutura financeira. Depois ajudamos a
                   identificar o terreno ou conectar você a loteamentos reais no interior de São
                   Paulo. Em seguida organizamos projetos, previsão de início, avaliação técnica e

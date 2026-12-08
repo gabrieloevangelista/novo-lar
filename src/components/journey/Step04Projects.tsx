@@ -127,7 +127,7 @@ export function Step04Projects() {
     <section aria-labelledby="step-04-heading" className="space-y-6">
       <div className="border-b border-[var(--border-subtle)] pb-5">
         <span className="text-xs font-medium text-[var(--ink-muted)]">
-          Etapa 04 de 13 • Arquitetura e Projeto
+          Etapa 04 de 12 • Arquitetura e Projeto
         </span>
         <h1
           id="step-04-heading"

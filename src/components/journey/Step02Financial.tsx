@@ -184,7 +184,7 @@ export function Step02Financial() {
     <section aria-labelledby="step-02-heading" className="space-y-6">
       <div className="border-b border-[var(--border-subtle)] pb-5">
         <span className="text-xs font-medium text-[var(--ink-muted)]">
-          Etapa 02 de 13
+          Etapa 02 de 12
         </span>
         <h1
           id="step-02-heading"

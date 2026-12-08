@@ -68,10 +68,9 @@
     letter-spacing: -0.025em;
   }
 
-  /* Scrollbar minimalista na cor do tema (petróleo #182932 + trilho transparente) */
+  /* Scrollbars suaves e discretos (Chrome/Edge/Safari via ::-webkit-scrollbar) */
   * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(24, 41, 50, 0.28) transparent;
+    scroll-behavior: smooth;
   }
 
   *::-webkit-scrollbar {
@@ -84,13 +83,37 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: rgba(24, 41, 50, 0.26);
+    background-color: rgba(24, 41, 50, 0.14);
     border-radius: 9999px;
-    transition: background-color 200ms ease;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+    transition: background-color 220ms ease;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(24, 41, 50, 0.55);
+    background-color: rgba(24, 41, 50, 0.32);
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: rgba(24, 41, 50, 0.45);
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* Firefox: fallback suave sem sobrescrever o ::-webkit-scrollbar no Chrome/Edge */
+  @supports (-moz-appearance: none) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(24, 41, 50, 0.18) transparent;
+    }
   }
 
   a[href],

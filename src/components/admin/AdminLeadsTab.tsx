@@ -1,11 +1,19 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle, FilePdf, Plus, Trash } from "@phosphor-icons/react";
+import {
+  ArrowLeft,
+  CheckCircle,
+  FilePdf,
+  Plus,
+  ShieldWarning,
+  Trash,
+  WarningOctagon,
+  X,
+} from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
 import { JourneyMap } from "@/components/JourneyMap";
 import {
-  CONTRACT_STATUS_LABELS,
   FINANCIAL_MODALITY_LABELS,
   FINANCIAL_STATUS_LABELS,
   PROPOSAL_STATUS_LABELS,
@@ -14,7 +22,6 @@ import {
 import { formatCurrencyBRL, formatDateBR, formatDateTimeBR, readFileAsDataUrl } from "@/lib/integrations";
 import { computeLeadScore, type LeadScoreTier } from "@/lib/leads";
 import type {
-  ContractStatus,
   FinancialModality,
   FinancialStatus,
   ProposalStatus,
@@ -33,6 +40,7 @@ export function AdminLeadsTab() {
     developments,
     purchaseInterests,
     updateJourneyById,
+    deleteJourneyById,
     adminSession,
   } = usePlatform();
 
@@ -42,6 +50,11 @@ export function AdminLeadsTab() {
   const [stepFilter, setStepFilter] = useState("all");
   const [devFilter, setDevFilter] = useState("all");
   const [scoreFilter, setScoreFilter] = useState<LeadScoreTier | "all">("all");
+
+  // Modal de confirmação sensível (LGPD) para exclusão permanente da ficha
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
 
   // Formulário de nova proposta comercial (Etapa 12 — múltiplos parceiros)
   const [propPartnerName, setPropPartnerName] = useState("");
@@ -115,7 +128,7 @@ export function AdminLeadsTab() {
           ...prev.proposals,
         ],
       }),
-      `Publicou proposta comercial v${nextVersion} (${partnerLabel} — ${PROPOSAL_STATUS_LABELS[propStatus]})`
+      `Publicou proposta comercial v${nextVersion} (${partnerLabel}: ${PROPOSAL_STATUS_LABELS[propStatus]})`
     );
     setPropPartnerName("");
     setPropTimeframe("");
@@ -497,54 +510,6 @@ export function AdminLeadsTab() {
               )}
             </div>
 
-            {/* Etapa 13: Contratação */}
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[var(--ink-primary)]">
-                Etapa 13 • Contratação
-              </h3>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <select
-                  value={selectedLead.contract.status}
-                  onChange={(e) => {
-                    const st = e.target.value as ContractStatus;
-                    updateJourneyById(
-                      selectedLead.id,
-                      (prev) => ({
-                        ...prev,
-                        currentStep: st === "contratado" ? 13 : prev.currentStep,
-                        contract: {
-                          ...prev.contract,
-                          status: st,
-                          signedAt: st === "contratado" ? new Date().toISOString() : prev.contract.signedAt,
-                          updatedAt: new Date().toISOString(),
-                        },
-                      }),
-                      `Atualizou status de contratação para ${CONTRACT_STATUS_LABELS[st]}`
-                    );
-                  }}
-                  className="rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
-                >
-                  {Object.entries(CONTRACT_STATUS_LABELS).map(([k, lbl]) => (
-                    <option key={k} value={k}>
-                      {lbl}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  value={selectedLead.contract.notes}
-                  onChange={(e) =>
-                    updateJourneyById(selectedLead.id, (prev) => ({
-                      ...prev,
-                      contract: { ...prev.contract, notes: e.target.value },
-                    }))
-                  }
-                  placeholder="Observações contratuais..."
-                  className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
-                />
-              </div>
-            </div>
-
             {/* Histórico de Atividades */}
             <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-5">
               <h3 className="text-sm font-bold text-[var(--ink-primary)]">
@@ -569,8 +534,156 @@ export function AdminLeadsTab() {
                 ))}
               </ul>
             </div>
+
+            {/* Zona Sensível: Exclusão Permanente (LGPD) */}
+            <div className="rounded-xl border border-red-200 bg-red-50/40 p-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-red-800">
+                    <ShieldWarning size={18} weight="fill" aria-hidden="true" />
+                    <h3 className="text-sm font-bold">
+                      Zona Sensível (LGPD) • Exclusão Permanente
+                    </h3>
+                  </div>
+                  <p className="text-xs leading-relaxed text-red-900/80">
+                    Apague definitivamente esta ficha, os dados pessoais, propostas e histórico do
+                    cliente. Use em solicitações formais da LGPD ou descarte definitivo. Esta ação
+                    não pode ser desfeita.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteConfirmText("");
+                    setDeleteConfirmChecked(false);
+                    setDeleteModalOpen(true);
+                  }}
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-700 transition hover:bg-red-600 hover:text-white"
+                >
+                  <Trash size={15} weight="bold" aria-hidden="true" />
+                  <span>Apagar ficha</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Modal de confirmação rigorosa para exclusão de ficha (LGPD) */}
+        {deleteModalOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lgpd-delete-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          >
+            <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-red-200 bg-white shadow-2xl">
+              <div className="flex items-start justify-between gap-3 border-b border-red-100 bg-red-50 px-6 py-4">
+                <div className="flex items-center gap-2.5 text-red-800">
+                  <WarningOctagon size={24} weight="fill" className="shrink-0" aria-hidden="true" />
+                  <div>
+                    <h3 id="lgpd-delete-title" className="text-base font-bold">
+                      Confirmar exclusão permanente da ficha
+                    </h3>
+                    <p className="text-xs text-red-700">
+                      Ação irreversível de eliminação de dados (LGPD)
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDeleteModalOpen(false)}
+                  aria-label="Fechar janela de confirmação"
+                  className="rounded-lg p-1 text-red-700 hover:bg-red-100"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="space-y-4 px-6 py-5 text-xs text-[var(--ink-secondary)]">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3.5 space-y-1">
+                  <p className="font-bold text-[var(--ink-primary)]">
+                    {selectedLead.client.fullName || "Cliente sem nome"}
+                  </p>
+                  <p>
+                    Protocolo:{" "}
+                    <span className="font-mono font-semibold text-[var(--ink-primary)]">
+                      {selectedLead.protocol || selectedLead.id}
+                    </span>
+                  </p>
+                  {selectedLead.client.email && <p>E-mail: {selectedLead.client.email}</p>}
+                </div>
+
+                <p className="leading-relaxed">
+                  Todos os dados desta ficha, incluindo informações pessoais, terreno, preferências,
+                  propostas comerciais e registros vinculados no banco de dados, serão removidos
+                  definitivamente sem possibilidade de recuperação.
+                </p>
+
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/50 p-3 text-red-900">
+                  <input
+                    type="checkbox"
+                    checked={deleteConfirmChecked}
+                    onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-red-600"
+                  />
+                  <span className="text-xs font-medium leading-snug">
+                    Estou ciente de que esta exclusão é permanente e irreversível, atendendo a
+                    exclusão por LGPD ou remoção definitiva autorizada.
+                  </span>
+                </label>
+
+                <div>
+                  <label
+                    htmlFor="lgpd-confirm-input"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--ink-primary)]"
+                  >
+                    Para confirmar, digite{" "}
+                    <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono font-bold text-red-800">
+                      EXCLUIR
+                    </span>{" "}
+                    no campo abaixo:
+                  </label>
+                  <input
+                    id="lgpd-confirm-input"
+                    type="text"
+                    autoComplete="off"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="Digite EXCLUIR"
+                    className="min-h-[42px] w-full rounded-xl border border-[var(--border-strong)] px-3.5 py-2 font-mono text-sm uppercase tracking-wider text-[var(--ink-primary)] outline-none focus:border-red-600"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-6 py-4">
+                <button
+                  type="button"
+                  onClick={() => setDeleteModalOpen(false)}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[var(--border-strong)] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:border-[#182932]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    !deleteConfirmChecked || deleteConfirmText.trim().toUpperCase() !== "EXCLUIR"
+                  }
+                  onClick={() => {
+                    const idToRemove = selectedLead.id;
+                    setDeleteModalOpen(false);
+                    setSelectedLeadId(null);
+                    deleteJourneyById(idToRemove);
+                  }}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Trash size={15} weight="bold" aria-hidden="true" />
+                  <span>Confirmar exclusão definitiva</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -586,10 +699,10 @@ export function AdminLeadsTab() {
           className="rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs font-medium"
         >
           <option value="all">Todas as pontuações</option>
-          <option value="quente">Quente (75–100 pts)</option>
-          <option value="morno">Morno (50–74 pts)</option>
-          <option value="aquecimento">Aquecimento (25–49 pts)</option>
-          <option value="frio">Frio (0–24 pts)</option>
+          <option value="quente">Quente (75 a 100 pts)</option>
+          <option value="morno">Morno (50 a 74 pts)</option>
+          <option value="aquecimento">Aquecimento (25 a 49 pts)</option>
+          <option value="frio">Frio (0 a 24 pts)</option>
         </select>
         <input
           type="text"
@@ -687,21 +800,21 @@ export function AdminLeadsTab() {
                     </div>
                   </td>
                 <td className="px-3 py-3">
-                  {j.financial.modality ? FINANCIAL_MODALITY_LABELS[j.financial.modality] : "—"}
+                  {j.financial.modality ? FINANCIAL_MODALITY_LABELS[j.financial.modality] : "Não informado"}
                 </td>
                 <td className="px-3 py-3">
-                  {j.land.ownershipStatus ? OWNERSHIP_LABELS[j.land.ownershipStatus] : "—"}
+                  {j.land.ownershipStatus ? OWNERSHIP_LABELS[j.land.ownershipStatus] : "Não informado"}
                 </td>
-                <td className="px-3 py-3">{j.land.city || j.land.preferredRegion || "—"}</td>
+                <td className="px-3 py-3">{j.land.city || j.land.preferredRegion || "Não informado"}</td>
                 <td className="px-3 py-3">
-                  {j.land.maxBudget ? formatCurrencyBRL(j.land.maxBudget) : "—"}
+                  {j.land.maxBudget ? formatCurrencyBRL(j.land.maxBudget) : "Não informado"}
                 </td>
                 <td className="px-3 py-3">
                   {j.projects.hasProject === true
                     ? `${j.projects.files.length} arq.`
                     : j.projects.hasProject === false
                       ? "Sem projeto"
-                      : "—"}
+                      : "Não informado"}
                 </td>
                 <td className="px-3 py-3">{formatDateBR(j.schedulePlan.desiredStartDate)}</td>
                 <td className="px-3 py-3 font-mono font-bold">

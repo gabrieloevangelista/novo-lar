@@ -49,7 +49,7 @@ export default function PrivacidadePage() {
             <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
               A <strong>Novo Lar</strong> trata os dados pessoais dos titulares com rigor técnico,
               transparência e segurança da informação, em total conformidade com a{" "}
-              <strong>Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 — LGPD)</strong>,
+              <strong>Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018, LGPD)</strong>,
               as resoluções vigentes da{" "}
               <strong>Autoridade Nacional de Proteção de Dados (ANPD)</strong> (incluindo as
               Resoluções CD/ANPD nº 15/2024 e nº 18/2024), o{" "}
@@ -70,7 +70,7 @@ export default function PrivacidadePage() {
               <p>
                 Coletamos apenas os dados estritamente necessários para estruturar o planejamento
                 da sua residência, organizar sua jornada de viabilidade e conectar você aos
-                profissionais solicitados (princípio da necessidade — Art. 6º, III, LGPD):
+                profissionais solicitados (princípio da necessidade, Art. 6º, III, LGPD):
               </p>
               <ul className="list-disc space-y-1.5 pl-5">
                 <li>
@@ -240,7 +240,7 @@ export default function PrivacidadePage() {
               </p>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-4 text-xs">
                 <p className="font-semibold text-[var(--ink-primary)]">
-                  Canal do Encarregado (DPO) — Novo Lar
+                  Canal do Encarregado (DPO) | Novo Lar
                 </p>
                 <p className="mt-1">
                   E-mail:{" "}
