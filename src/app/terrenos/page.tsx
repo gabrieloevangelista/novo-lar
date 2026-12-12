@@ -694,17 +694,28 @@ function LoteamentosContent() {
 
   // Desktop: a barra da Jornada fica em destaque no topo; quando sai da tela no scroll,
   // aparece uma versão compacta fixa no rodapé para o botão de seguir não se perder.
+  // Some de novo quando o rodapé do site entra na tela, para não cobrir os links dele.
   const journeyBarRef = useRef<HTMLDivElement | null>(null);
-  const [journeyBarOut, setJourneyBarOut] = useState(false);
+  const [journeyBarScrolledPast, setJourneyBarScrolledPast] = useState(false);
+  const [footerVisible, setFooterVisible] = useState(false);
+  const journeyBarOut = journeyBarScrolledPast && !footerVisible;
   useEffect(() => {
     const el = journeyBarRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
-      ([entry]) => setJourneyBarOut(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      ([entry]) => setJourneyBarScrolledPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
       { threshold: 0 }
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    const footer = document.querySelector("footer");
+    const footerObserver = footer
+      ? new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting), { threshold: 0 })
+      : null;
+    if (footer && footerObserver) footerObserver.observe(footer);
+    return () => {
+      observer.disconnect();
+      footerObserver?.disconnect();
+    };
   }, []);
 
   const activeRegions = useMemo(
