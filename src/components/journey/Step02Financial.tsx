@@ -66,6 +66,11 @@ const CAPITAL_PRESETS = [
   { value: 15000000, label: "Acima de R$ 15 milhões" },
 ];
 
+function formatCurrencyInput(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
 export function Step02Financial() {
   const { activeJourney, financialConsultants, updateActiveJourney, goToStep } =
     usePlatform();
@@ -314,13 +319,14 @@ export function Step02Financial() {
               </label>
               <input
                 id="fin-amount"
-                type="number"
-                min={MIN_CAPITAL_PROPRIO}
-                step={50000}
-                value={fin.approximateAmount ?? ""}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={formatCurrencyInput(fin.approximateAmount)}
                 onChange={(e) => {
                   setError(null);
-                  const num = e.target.value ? Number(e.target.value) : null;
+                  const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 13);
+                  const num = digits ? Number(digits) / 100 : null;
                   updateActiveJourney((prev) => ({
                     ...prev,
                     financial: {
@@ -330,7 +336,7 @@ export function Step02Financial() {
                     },
                   }));
                 }}
-                placeholder="300000"
+                placeholder="R$ 300.000,00"
                 className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2.5 text-sm text-[var(--ink-primary)]"
               />
             </div>

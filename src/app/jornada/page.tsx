@@ -59,6 +59,63 @@ export default function JornadaPage() {
   const nextStepState = progress.steps.find((s) => s.stepNumber === nextStepNumber);
   const canGoNext = clampedStep < 12 && Boolean(nextStepState?.canNavigate);
 
+  // Gesto de arrastar para os lados (somente telas de toque / mobile)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [swipeHint, setSwipeHint] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!swipeHint) return;
+    const t = window.setTimeout(() => setSwipeHint(null), 2200);
+    return () => window.clearTimeout(t);
+  }, [swipeHint]);
+
+  const isSwipeBlockedTarget = (target: EventTarget | null) => {
+    let el = target instanceof Element ? target : null;
+    while (el && el !== document.body) {
+      if (
+        el.matches(
+          "input, textarea, select, [contenteditable='true'], [role='slider'], canvas, iframe, video, [data-no-swipe]"
+        )
+      ) {
+        return true;
+      }
+      if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1) {
+        const overflowX = window.getComputedStyle(el).overflowX;
+        if (overflowX === "auto" || overflowX === "scroll") return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1 || window.innerWidth >= 640 || isSwipeBlockedTarget(e.target)) {
+      touchStartRef.current = null;
+      return;
+    }
+    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || mapDrawerOpen) return;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+
+    if (dx < 0) {
+      if (canGoNext) {
+        goToStep(nextStepNumber);
+      } else if (clampedStep < 12) {
+        setSwipeHint("Conclua esta etapa para avançar");
+      }
+    } else if (canGoPrev) {
+      goToStep(clampedStep - 1);
+    }
+  };
+
   const renderActiveStep = () => {
     switch (clampedStep) {
       case 1:
@@ -150,7 +207,11 @@ export default function JornadaPage() {
       </header>
 
       {/* Palco centralizado de foco total (uma estação por vez) */}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 pt-8 pb-28 sm:px-6 sm:pt-12">
+      <main
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 pt-8 pb-28 sm:px-6 sm:pt-12"
+      >
         {!hydrated ? (
           <div className="space-y-4 py-12">
             <div className="h-6 w-32 animate-pulse rounded-md bg-[#e6eef1]" />
@@ -181,6 +242,34 @@ export default function JornadaPage() {
           </AnimatePresence>
         )}
       </main>
+
+      {/* Botão flutuante de voltar etapa (somente mobile) */}
+      {hydrated && canGoPrev && (
+        <button
+          type="button"
+          onClick={() => goToStep(clampedStep - 1)}
+          aria-label="Voltar para a etapa anterior"
+          className="fixed bottom-4 left-4 z-30 inline-flex h-11 items-center gap-1.5 rounded-full border border-[#182932]/15 bg-white/95 pr-4 pl-3 text-xs font-semibold text-[#182932] shadow-md backdrop-blur transition-colors active:bg-[#f1f5f7] sm:hidden"
+        >
+          <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+          <span>Voltar</span>
+        </button>
+      )}
+
+      {/* Aviso curto quando o gesto de avançar é bloqueado */}
+      <AnimatePresence>
+        {swipeHint && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            className="fixed inset-x-0 bottom-20 z-30 mx-auto w-fit rounded-full bg-[#182932] px-4 py-2 text-xs font-medium text-white shadow-md sm:hidden"
+          >
+            {swipeHint}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Dock flutuante inferior estilo Typeform (↑ / ↓) */}
       {hydrated && (
