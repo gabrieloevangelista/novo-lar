@@ -34,6 +34,7 @@ import {
   INITIAL_TECHNICAL_PARTNERS,
 } from "@/lib/seedData";
 import { toUuid } from "@/lib/db";
+import { getDevelopmentCover } from "@/lib/developmentCovers";
 
 type SqlClient = NeonQueryFunction<false, false>;
 
@@ -844,6 +845,30 @@ export async function updatePurchaseInterestStatusDb(
   `;
 }
 
+// Grava no banco as capas escolhidas (lib/developmentCovers) para loteamentos que
+// ainda não têm capa. Só preenche campo vazio; uma vez por instância do servidor.
+let coversPersisted = false;
+async function persistMissingCovers(sql: SqlClient, devRows: Record<string, unknown>[]) {
+  if (coversPersisted) return;
+  coversPersisted = true;
+  const pending = devRows.filter((d) => !d.cover_image_url && getDevelopmentCover(String(d.slug)));
+  if (pending.length === 0) return;
+  try {
+    await Promise.all(
+      pending.map((d) => {
+        const cover = getDevelopmentCover(String(d.slug))!;
+        return sql`update public.developments
+          set cover_image_url = ${cover.url}
+          where id = ${d.id as string} and (cover_image_url is null or cover_image_url = '')`;
+      })
+    );
+    console.info(`[capas] ${pending.length} capas gravadas no banco`);
+  } catch (err) {
+    coversPersisted = false;
+    console.error("[capas] falha ao gravar capas", err instanceof Error ? err.message : "erro");
+  }
+}
+
 export async function loadPlatformSnapshot(sql: SqlClient) {
   await seedDatabaseIfEmpty(sql);
   await syncMissingCatalogDb(sql);
@@ -952,7 +977,9 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
       ? String(d.institutional_presentation_url)
       : undefined,
     masterplanUrl: d.masterplan_url ? String(d.masterplan_url) : undefined,
-    coverImageUrl: d.cover_image_url ? String(d.cover_image_url) : undefined,
+    coverImageUrl: d.cover_image_url
+      ? String(d.cover_image_url)
+      : getDevelopmentCover(String(d.slug))?.url,
     galleryImages: Array.isArray(d.gallery_images) ? d.gallery_images.map(String) : [],
     videoUrls: Array.isArray(d.video_urls) ? d.video_urls.map(String) : [],
     isFeaturedLaunch: Boolean(d.is_featured_launch),
@@ -963,6 +990,8 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
     isActive: Boolean(d.is_active),
     lastCommercialUpdate: iso(d.last_commercial_update),
   }));
+
+  await persistMissingCovers(sql, devRows);
 
   const lots: Lot[] = lotRows.map((l) => ({
     id: String(l.id),
