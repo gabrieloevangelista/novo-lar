@@ -11,7 +11,7 @@ export const LEGAL_ENTITY = {
 
 export const DATA_PROTECTION_OFFICER = {
   name: "Gabriel Evangelista de Queiroz",
-  email: "privacidade@novolar.com.br",
+  email: "oi@bbmspace.com",
 };
 
 /** Prazos de guarda por tipo de dado (Art. 15 e 16 da LGPD). */
