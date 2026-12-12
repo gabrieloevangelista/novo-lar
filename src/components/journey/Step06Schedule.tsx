@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ArrowLeft, CalendarBlank, Clock, Info } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
+import { isPastIsoDate, todayInSaoPaulo } from "@/lib/dates";
 
 const DURATION_OPTIONS: Array<{
   id: "6_meses" | "12_meses" | "18_meses" | "24_meses";
@@ -43,9 +44,15 @@ export function Step06Schedule() {
   const plan = activeJourney.schedulePlan;
   const searchingLand = activeJourney.land.ownershipStatus !== "JA_POSSUI";
 
+  const minStartDate = todayInSaoPaulo();
+
   const handleContinue = () => {
     if (!plan.desiredStartDate) {
       setError("Selecione a data desejada (ou estimada) para iniciar a construção.");
+      return;
+    }
+    if (isPastIsoDate(plan.desiredStartDate)) {
+      setError("Escolha uma data a partir de hoje.");
       return;
     }
     if (!plan.constructionDuration) {
@@ -166,8 +173,13 @@ export function Step06Schedule() {
           <input
             id="start-date"
             type="date"
+            min={minStartDate}
             value={plan.desiredStartDate}
             onChange={(e) => {
+              if (isPastIsoDate(e.target.value)) {
+                setError("Escolha uma data a partir de hoje.");
+                return;
+              }
               setError(null);
               updateActiveJourney((prev) => ({
                 ...prev,

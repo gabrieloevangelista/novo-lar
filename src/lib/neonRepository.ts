@@ -1243,12 +1243,21 @@ export async function deleteJourneyDb(sql: SqlClient, journeyId: string) {
 export async function getJourneyIdentityDb(
   sql: SqlClient,
   journeyId: string
-): Promise<{ id: string; protocol: string | null; fullName: string; email: string; whatsapp: string } | null> {
+): Promise<{
+  id: string;
+  protocol: string | null;
+  fullName: string;
+  email: string;
+  whatsapp: string;
+  desiredStartDate: string | null;
+} | null> {
   const journeyUuid = toUuid(journeyId);
   const rows = await sql`
-    select j.id, j.protocol, c.full_name, c.email, c.whatsapp
+    select j.id, j.protocol, c.full_name, c.email, c.whatsapp,
+      to_char(cp.desired_start_date, 'YYYY-MM-DD') as desired_start_date
     from public.journeys j
     left join public.clients c on c.id = j.client_id
+    left join public.construction_plans cp on cp.journey_id = j.id
     where j.id = ${journeyUuid}::uuid
     limit 1
   `;
@@ -1260,6 +1269,7 @@ export async function getJourneyIdentityDb(
     fullName: r.full_name ? String(r.full_name) : "",
     email: r.email ? String(r.email) : "",
     whatsapp: r.whatsapp ? String(r.whatsapp) : "",
+    desiredStartDate: r.desired_start_date ? String(r.desired_start_date) : null,
   };
 }
 
