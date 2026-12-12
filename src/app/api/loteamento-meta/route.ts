@@ -440,6 +440,32 @@ export async function GET(req: NextRequest) {
             keys: place ? Object.keys(place) : [],
           })
         );
+        // Diagnóstico temporário: pede só as fotos para ver a resposta exata do Google
+        if (place && !(place.photos && place.photos.length > 0)) {
+          try {
+            const photoOnly = await fetch("https://places.googleapis.com/v1/places:searchText", {
+              method: "POST",
+              cache: "no-store",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": apiKey,
+                "X-Goog-FieldMask": "places.id,places.photos",
+              },
+              body: JSON.stringify({ textQuery: `${name}, ${city} - ${state}, Brasil`, languageCode: "pt-BR" }),
+            });
+            const raw = await photoOnly.text();
+            let summary: unknown = raw.slice(0, 300);
+            try {
+              const parsed = JSON.parse(raw) as { places?: Array<{ id?: string; photos?: unknown[] }>; error?: { status?: string; message?: string } };
+              summary = parsed.error
+                ? { error: parsed.error.status, message: (parsed.error.message || "").slice(0, 200) }
+                : { places: parsed.places?.length ?? 0, photos: (parsed.places || []).slice(0, 3).map((p) => p.photos?.length ?? 0), keys: parsed.places?.[0] ? Object.keys(parsed.places[0]) : [] };
+            } catch {}
+            console.info("[Places diag photos-only]", JSON.stringify({ dev: name, status: photoOnly.status, summary }));
+          } catch (e) {
+            console.info("[Places diag photos-only]", JSON.stringify({ dev: name, fetchError: e instanceof Error ? e.message : String(e) }));
+          }
+        }
         if (place) {
           if (typeof place.rating === "number") googleRating = place.rating;
           if (typeof place.userRatingCount === "number") {
