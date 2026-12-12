@@ -446,6 +446,7 @@ export async function GET(req: NextRequest) {
             const photoOnly = await fetch("https://places.googleapis.com/v1/places:searchText", {
               method: "POST",
               cache: "no-store",
+              signal: AbortSignal.timeout(4000),
               headers: {
                 "Content-Type": "application/json",
                 "X-Goog-Api-Key": apiKey,
