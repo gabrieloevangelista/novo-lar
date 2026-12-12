@@ -373,6 +373,41 @@ export async function seedDatabaseIfEmpty(sql: SqlClient) {
   }
 }
 
+// O catálogo inicial (seedData) cresceu depois que o banco de produção foi criado,
+// e seedDatabaseIfEmpty só roda com o banco vazio. Esta rotina insere no banco os
+// loteamentos (e regiões) do catálogo que ainda não existem lá, comparando por id e
+// por slug. Nunca altera nem apaga registros existentes. Uma vez por instância.
+let catalogSynced = false;
+export async function syncMissingCatalogDb(sql: SqlClient) {
+  if (catalogSynced) return;
+  catalogSynced = true;
+  try {
+    const regionRows = await sql`select id::text as id, slug from public.regions`;
+    const regionIds = new Set(regionRows.map((r) => String(r.id)));
+    const regionSlugs = new Set(regionRows.map((r) => String(r.slug)));
+    for (const reg of INITIAL_REGIONS) {
+      if (regionIds.has(toUuid(reg.id)) || regionSlugs.has(reg.slug)) continue;
+      await upsertRegionDb(sql, reg);
+    }
+
+    const devRows = await sql`select id::text as id, slug from public.developments`;
+    const devIds = new Set(devRows.map((d) => String(d.id)));
+    const devSlugs = new Set(devRows.map((d) => String(d.slug)));
+    const missing = INITIAL_DEVELOPMENTS.filter(
+      (dev) => !devIds.has(toUuid(dev.id)) && !devSlugs.has(dev.slug)
+    );
+    for (const dev of missing) {
+      await upsertDevelopmentDb(sql, dev);
+    }
+    if (missing.length > 0) {
+      console.info(`[catalogo] ${missing.length} loteamentos do catálogo inseridos no banco`);
+    }
+  } catch (err) {
+    catalogSynced = false;
+    console.error("[catalogo] falha ao sincronizar", err instanceof Error ? err.message : "erro");
+  }
+}
+
 export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord) {
   const journeyUuid = toUuid(journey.id);
   const clientUuid = toUuid(`client:${journey.id}`);
@@ -811,6 +846,7 @@ export async function updatePurchaseInterestStatusDb(
 
 export async function loadPlatformSnapshot(sql: SqlClient) {
   await seedDatabaseIfEmpty(sql);
+  await syncMissingCatalogDb(sql);
 
   const [
     regionRows,
