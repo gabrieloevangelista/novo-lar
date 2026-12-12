@@ -874,17 +874,26 @@ let coversPersisted = false;
 async function persistMissingCovers(sql: SqlClient, devRows: Record<string, unknown>[]) {
   if (coversPersisted) return;
   coversPersisted = true;
-  const pending = devRows.filter((d) => !d.cover_image_url && getDevelopmentCover(String(d.slug)));
+  const pending = devRows.filter((d) => {
+    const cover = getDevelopmentCover(String(d.slug));
+    if (!cover) return false;
+    const current = String(d.cover_image_url || "");
+    return !current || (cover.replaces ?? []).includes(current);
+  });
   if (pending.length === 0) return;
   try {
     await Promise.all(
       pending.map((d) => {
         const cover = getDevelopmentCover(String(d.slug))!;
+        const replaceable = cover.replaces ?? [];
+        // Só troca capa vazia ou uma capa antiga conhecida; nunca sobrescreve a escolhida no admin
         return sql`update public.developments
           set cover_image_url = ${cover.url}
-          where id = ${d.id as string} and (cover_image_url is null or cover_image_url = '')`;
+          where id = ${d.id as string}
+            and (cover_image_url is null or cover_image_url = '' or cover_image_url = any(${replaceable}))`;
       })
     );
+    for (const d of pending) d.cover_image_url = getDevelopmentCover(String(d.slug))!.url;
     console.info(`[capas] ${pending.length} capas gravadas no banco`);
   } catch (err) {
     coversPersisted = false;
