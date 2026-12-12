@@ -34,6 +34,7 @@ import {
   INITIAL_TECHNICAL_PARTNERS,
 } from "@/lib/seedData";
 import { toUuid } from "@/lib/db";
+import { RETIRED_DEVELOPMENT_SLUGS } from "@/lib/alphavilleCatalog";
 import { getDevelopmentCover } from "@/lib/developmentCovers";
 
 type SqlClient = NeonQueryFunction<false, false>;
@@ -380,8 +381,6 @@ export async function seedDatabaseIfEmpty(sql: SqlClient) {
 // por slug. Não apaga registros; só desativa os da lista de retirados. Uma vez por instância.
 // Uma promessa por instância: requisições simultâneas esperam a mesma sincronização
 // em vez de seguir com o catálogo pela metade.
-const RETIRED_DEVELOPMENT_SLUGS = ["alphaville-residencial-7"];
-
 let catalogSync: Promise<void> | null = null;
 export function syncMissingCatalogDb(sql: SqlClient): Promise<void> {
   if (!catalogSync) {
@@ -422,7 +421,7 @@ async function runCatalogSync(sql: SqlClient) {
   // Loteamentos que não existem e saíram do catálogo: ficam inativos (fora do site),
   // sem apagar o registro. Hoje só o Alphaville Residencial 7.
   await sql`update public.developments set is_active = false
-    where slug = any(${RETIRED_DEVELOPMENT_SLUGS}) and is_active = true`;
+    where slug = any(${[...RETIRED_DEVELOPMENT_SLUGS]}) and is_active = true`;
 
   const devRows = await sql`select id::text as id, slug from public.developments`;
   const devIds = new Set(devRows.map((d) => String(d.id)));

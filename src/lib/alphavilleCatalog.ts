@@ -16,6 +16,10 @@ const SANTANA = "Santana de Parnaíba";
 
 export const ALPHAVILLE_WEBSITE = "https://www.alphaville.com.br/";
 
+// Loteamentos que não existem e saíram do catálogo. O banco os mantém inativos e o
+// navegador os descarta do catálogo salvo de visitas anteriores.
+export const RETIRED_DEVELOPMENT_SLUGS: readonly string[] = ["alphaville-residencial-7"];
+
 export const ALPHAVILLE_SP_RESIDENTIALS: AlphavilleResidential[] = [
   // Barueri
   { slug: "residencial-zero", name: "Alphaville Residencial Zero", city: BARUERI, highlight: "Alphaville Barueri" },

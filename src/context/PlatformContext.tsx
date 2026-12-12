@@ -24,6 +24,7 @@ import {
 } from "@/lib/seedData";
 import { createEmptyJourney, generateProtocol } from "@/lib/journeyEngine";
 import { dedupeJourneys, sameLead } from "@/lib/leads";
+import { RETIRED_DEVELOPMENT_SLUGS } from "@/lib/alphavilleCatalog";
 
 function postJson(url: string, body: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") {
   fetch(url, {
@@ -246,7 +247,10 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedState>;
         if (parsed.journeys && parsed.journeys.length > 0) {
-          const savedDevs = parsed.developments || [];
+          // Loteamentos retirados do catálogo não voltam pelo armazenamento local.
+          const savedDevs = (parsed.developments || []).filter(
+            (d) => !RETIRED_DEVELOPMENT_SLUGS.includes(d.slug)
+          );
           const savedDevIds = new Set(savedDevs.map((d) => d.id));
           // Dados salvos de uma visita anterior vêm do banco (id UUID), e o catálogo inicial usa
           // ids "dev-…": compara também pelo slug para não mostrar cada loteamento duas vezes.
