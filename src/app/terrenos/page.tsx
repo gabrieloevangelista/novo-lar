@@ -613,7 +613,9 @@ type QuickHighlight =
   | "moura_leite"
   | "swiss_park";
 
-const ITEMS_PER_PAGE = 12;
+/** Padrão da paginação; o visitante pode trocar para uma das opções abaixo. */
+const DEFAULT_ITEMS_PER_PAGE = 20;
+const PAGE_SIZE_OPTIONS = [20, 50, 100, 200];
 
 function matchesGroupFilter(dev: Development, group: QuickHighlight): boolean {
   const hay = `${dev.developerName} ${dev.name} ${dev.slug}`.toLowerCase();
@@ -689,6 +691,7 @@ function LoteamentosContent() {
   const [showFilters, setShowFilters] = useState(true);
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(DEFAULT_ITEMS_PER_PAGE);
   const [contactedIds, setContactedIds] = useState<string[]>([]);
   const listTopRef = useRef<HTMLDivElement | null>(null);
 
@@ -853,14 +856,15 @@ function LoteamentosContent() {
     minGoogleRating,
     devTypeFilter,
     selectedInfra,
+    itemsPerPage,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredDevelopments.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredDevelopments.length / itemsPerPage));
   const safePage = Math.min(currentPage, totalPages);
-  const pageStartIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const pageStartIndex = (safePage - 1) * itemsPerPage;
   const paginatedDevelopments = filteredDevelopments.slice(
     pageStartIndex,
-    pageStartIndex + ITEMS_PER_PAGE
+    pageStartIndex + itemsPerPage
   );
 
   const goToPage = (page: number) => {
@@ -1082,12 +1086,30 @@ function LoteamentosContent() {
               {filteredDevelopments.length === 0
                 ? "0 loteamentos"
                 : `Mostrando ${pageStartIndex + 1} a ${Math.min(
-                    pageStartIndex + ITEMS_PER_PAGE,
+                    pageStartIndex + itemsPerPage,
                     filteredDevelopments.length
                   )} de ${filteredDevelopments.length} ${
                     filteredDevelopments.length === 1 ? "loteamento" : "loteamentos"
                   }`}
             </span>
+            {filteredDevelopments.length > DEFAULT_ITEMS_PER_PAGE && (
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
+                <span>Exibir</span>
+                <select
+                  value={itemsPerPage}
+                  onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                  aria-label="Loteamentos por página"
+                  className="min-h-[36px] rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+                <span>por página</span>
+              </label>
+            )}
           </div>
 
           <div
@@ -1376,7 +1398,7 @@ function LoteamentosContent() {
             )}
 
             {/* Paginação */}
-            {filteredDevelopments.length > ITEMS_PER_PAGE && (
+            {filteredDevelopments.length > itemsPerPage && (
               <nav
                 aria-label="Paginação de loteamentos"
                 className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-3"
