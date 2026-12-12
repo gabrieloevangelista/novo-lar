@@ -27,6 +27,8 @@ export default function HomePage() {
   const [selectedCity, setSelectedCity] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [protocolQuery, setProtocolQuery] = useState("");
+  const [protocolContact, setProtocolContact] = useState("");
+  const [protocolLoading, setProtocolLoading] = useState(false);
   const [protocolError, setProtocolError] = useState<string | null>(null);
 
   const progress = computeJourneyProgress(activeJourney);
@@ -37,16 +39,18 @@ export default function HomePage() {
     return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [developments]);
 
-  const handleSearchBarSubmit = (e: React.FormEvent) => {
+  const handleSearchBarSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (barTab === "protocolo") {
-      if (!protocolQuery.trim()) {
-        setProtocolError("Informe seu protocolo ou e-mail cadastrado.");
+      if (!protocolQuery.trim() || !protocolContact.trim()) {
+        setProtocolError("Informe o protocolo e o e-mail ou WhatsApp cadastrado.");
         return;
       }
-      const found = resumeJourneyByProtocol(protocolQuery);
+      setProtocolLoading(true);
+      const found = await resumeJourneyByProtocol(protocolQuery, protocolContact);
+      setProtocolLoading(false);
       if (!found) {
-        setProtocolError("Nenhuma jornada localizada com esse protocolo ou e-mail.");
+        setProtocolError("Não encontramos uma ficha com esse protocolo e contato.");
         return;
       }
       setProtocolError(null);
@@ -157,27 +161,46 @@ export default function HomePage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                  <div className="rounded-[8px] bg-white px-3.5 py-2 sm:col-span-9">
+                  <div className="rounded-[8px] bg-white px-3.5 py-2 sm:col-span-5">
                     <label
                       htmlFor="protocol-lookup"
                       className="block text-[11px] font-medium text-[var(--ink-muted)]"
                     >
-                      Protocolo ou e-mail cadastrado
+                      Protocolo
                     </label>
                     <input
                       id="protocol-lookup"
                       type="text"
+                      autoComplete="off"
                       value={protocolQuery}
                       onChange={(e) => setProtocolQuery(e.target.value)}
-                      placeholder="Ex: LAR-20261126-ABCD ou seu@email.com.br"
+                      placeholder="Ex: LAR-20261126-ABCD"
+                      className="mt-0.5 w-full bg-transparent text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+                    />
+                  </div>
+                  <div className="rounded-[8px] bg-white px-3.5 py-2 sm:col-span-4">
+                    <label
+                      htmlFor="protocol-contact"
+                      className="block text-[11px] font-medium text-[var(--ink-muted)]"
+                    >
+                      E-mail ou WhatsApp cadastrado
+                    </label>
+                    <input
+                      id="protocol-contact"
+                      type="text"
+                      autoComplete="email"
+                      value={protocolContact}
+                      onChange={(e) => setProtocolContact(e.target.value)}
+                      placeholder="seu@email.com.br"
                       className="mt-0.5 w-full bg-transparent text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="flex min-h-[52px] items-center justify-center rounded-[8px] bg-[var(--accent-cyan)] px-5 text-sm font-semibold text-[var(--surface-strong)] transition-opacity duration-200 hover:opacity-90 sm:col-span-3"
+                    disabled={protocolLoading}
+                    className="flex min-h-[52px] items-center justify-center rounded-[8px] bg-[var(--accent-cyan)] px-5 text-sm font-semibold text-[var(--surface-strong)] transition-opacity duration-200 hover:opacity-90 disabled:opacity-60 sm:col-span-3"
                   >
-                    Retomar jornada
+                    {protocolLoading ? "Buscando..." : "Retomar jornada"}
                   </button>
                 </div>
               )}

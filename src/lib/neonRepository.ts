@@ -1238,3 +1238,35 @@ export async function deleteJourneyDb(sql: SqlClient, journeyId: string) {
   await sql`delete from public.journeys where id = ${journeyUuid}::uuid`;
   await sql`delete from public.clients where id = ${clientUuid}::uuid`;
 }
+
+/** Dados mínimos para conferir se quem grava uma ficha é o dono dela (sem carregar o resto). */
+export async function getJourneyIdentityDb(
+  sql: SqlClient,
+  journeyId: string
+): Promise<{ id: string; protocol: string | null; fullName: string; email: string; whatsapp: string } | null> {
+  const journeyUuid = toUuid(journeyId);
+  const rows = await sql`
+    select j.id, j.protocol, c.full_name, c.email, c.whatsapp
+    from public.journeys j
+    left join public.clients c on c.id = j.client_id
+    where j.id = ${journeyUuid}::uuid
+    limit 1
+  `;
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    id: String(r.id),
+    protocol: r.protocol ? String(r.protocol) : null,
+    fullName: r.full_name ? String(r.full_name) : "",
+    email: r.email ? String(r.email) : "",
+    whatsapp: r.whatsapp ? String(r.whatsapp) : "",
+  };
+}
+
+/** Busca a ficha pelo protocolo para a retomada (a conferência do contato é feita na rota). */
+export async function findJourneyIdByProtocolDb(sql: SqlClient, protocol: string): Promise<string | null> {
+  const rows = await sql`
+    select id from public.journeys where upper(protocol) = ${protocol.trim().toUpperCase()} limit 1
+  `;
+  return rows[0] ? String(rows[0].id) : null;
+}
