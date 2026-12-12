@@ -12,6 +12,8 @@ export type DevelopmentCover = {
   /** Página onde a foto foi encontrada */
   source: string;
   aerial: boolean;
+  /** Capas antigas que podem ser trocadas por esta no banco (ex.: foto pequena demais) */
+  replaces?: string[];
 };
 
 export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
@@ -121,8 +123,12 @@ export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
     aerial: false,
   },
   "alphaville-genesis-2": {
-    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735238963365x550800262079112600/its-dpq28dv6epl.jpeg",
-    source: "https://itshouses.com/condominio/genesis-2",
+    url: "https://genesis2.org.br/images/portfolio/1.jpg",
+    source: "https://genesis2.org.br/",
+    // A foto anterior (382 px de largura) era pequena demais e o card mostrava o marcador vazio
+    replaces: [
+      "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735238963365x550800262079112600/its-dpq28dv6epl.jpeg",
+    ],
     aerial: false,
   },
   "alphaville-residencial-zero": {
