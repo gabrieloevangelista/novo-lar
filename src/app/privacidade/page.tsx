@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, LockKey, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
+import { DATA_PROTECTION_OFFICER, LEGAL_ENTITY, RETENTION_PERIODS } from "@/lib/legalEntity";
 
 export const metadata: Metadata = {
   title: "Política de Privacidade e LGPD | Novo Lar",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
     "Política de Privacidade e Proteção de Dados Pessoais da plataforma Novo Lar em conformidade com a LGPD (Lei nº 13.709/2018), resoluções da ANPD e Marco Civil da Internet.",
 };
 
-const LAST_UPDATED = "8 de dezembro de 2026";
+const LAST_UPDATED = "12 de dezembro de 2026";
 
 export default function PrivacidadePage() {
   return (
@@ -57,7 +58,16 @@ export default function PrivacidadePage() {
               <strong>Código de Defesa do Consumidor (Lei nº 8.078/1990)</strong>.
             </p>
 
-            <p className="mt-2 font-mono text-xs text-[var(--ink-muted)]">
+            <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-4 text-xs leading-relaxed">
+              <p className="font-semibold text-[var(--ink-primary)]">Controlador dos dados</p>
+              <p className="mt-1">
+                {LEGAL_ENTITY.corporateName} ({LEGAL_ENTITY.tradeName}), CNPJ {LEGAL_ENTITY.cnpj},{" "}
+                {LEGAL_ENTITY.city}, responsável pelas decisões sobre o tratamento dos dados
+                pessoais realizados na plataforma Novo Lar (Art. 5º, VI, LGPD).
+              </p>
+            </div>
+
+            <p className="mt-3 font-mono text-xs text-[var(--ink-muted)]">
               Última atualização: {LAST_UPDATED}
             </p>
           </header>
@@ -216,11 +226,28 @@ export default function PrivacidadePage() {
                 6. Prazo de Retenção e Armazenamento Local
               </h2>
               <p>
-                Os dados da jornada são mantidos apenas pelo período necessário para o cumprimento
-                das finalidades informadas ou enquanto houver relacionamento ativo com o titular,
-                além dos prazos legais obrigatórios (como 6 meses para registros de acesso à
-                aplicação, nos termos do Art. 15 do Marco Civil da Internet).
+                Guardamos cada tipo de dado apenas pelo tempo necessário para a finalidade
+                informada. Ao fim do prazo, os dados são eliminados ou anonimizados, salvo as
+                hipóteses de guarda previstas no Art. 16 da LGPD:
               </p>
+              <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
+                    <tr>
+                      <th scope="col" className="px-3 py-2 font-semibold">Dado</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">Prazo de guarda</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {RETENTION_PERIODS.map((item) => (
+                      <tr key={item.data} className="align-top">
+                        <td className="px-3 py-2.5 text-[var(--ink-primary)]">{item.data}</td>
+                        <td className="px-3 py-2.5">{item.period}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p>
                 Para conveniência do preenchimento, o rascunho da sua jornada também pode ser salvo
                 temporariamente no armazenamento local do seu navegador, podendo ser limpo a
@@ -243,12 +270,15 @@ export default function PrivacidadePage() {
                   Canal do Encarregado (DPO) | Novo Lar
                 </p>
                 <p className="mt-1">
+                  Encarregado: <strong>{DATA_PROTECTION_OFFICER.name}</strong>
+                </p>
+                <p className="mt-1">
                   E-mail:{" "}
                   <a
-                    href="mailto:privacidade@novolar.com.br"
+                    href={`mailto:${DATA_PROTECTION_OFFICER.email}`}
                     className="font-semibold text-[var(--accent-primary)] hover:underline"
                   >
-                    privacidade@novolar.com.br
+                    {DATA_PROTECTION_OFFICER.email}
                   </a>
                 </p>
                 <p className="mt-1 text-[var(--ink-muted)]">

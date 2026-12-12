@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
+import { LEGAL_ENTITY } from "@/lib/legalEntity";
 
 const NAVIGATION_LINKS = [
   { href: "/", label: "Início" },
@@ -88,7 +89,9 @@ export function AppFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/60 sm:flex-row sm:items-center">
-          <p>© {currentYear} Novo Lar.</p>
+          <p>
+            © {currentYear} Novo Lar. {LEGAL_ENTITY.corporateName}, CNPJ {LEGAL_ENTITY.cnpj}.
+          </p>
           <p>Tratamento de dados em conformidade com a LGPD (Lei nº 13.709/2018).</p>
         </div>
       </div>
