@@ -206,10 +206,10 @@ export default function HomePage() {
                   conexão com os construtores.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-3">
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                   <Link
                     href="/jornada"
-                    className="inline-flex min-h-[46px] items-center justify-center rounded-[8px] border border-[var(--surface-strong)] bg-[var(--surface-strong)] px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[var(--surface-strong-hover)]"
+                    className="inline-flex w-full sm:w-auto min-h-[46px] items-center justify-center rounded-[8px] border border-[var(--surface-strong)] bg-[var(--surface-strong)] px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[var(--surface-strong-hover)]"
                   >
                     {progress.completedCount > 0
                       ? `Continuar na etapa ${String(progress.currentStep).padStart(2, "0")}`
@@ -218,7 +218,7 @@ export default function HomePage() {
 
                   <Link
                     href="/terrenos"
-                    className="inline-flex min-h-[46px] items-center justify-center rounded-[8px] border border-[var(--surface-strong)] bg-white px-6 py-2.5 text-sm font-medium text-[var(--surface-strong)] transition-colors duration-200 hover:bg-[var(--surface-subtle)]"
+                    className="inline-flex w-full sm:w-auto min-h-[46px] items-center justify-center rounded-[8px] border border-[var(--surface-strong)] bg-white px-6 py-2.5 text-sm font-medium text-[var(--surface-strong)] transition-colors duration-200 hover:bg-[var(--surface-subtle)]"
                   >
                     Ver loteamentos
                   </Link>

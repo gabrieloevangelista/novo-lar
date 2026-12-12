@@ -93,11 +93,11 @@ export function LgpdConsentBanner() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:shrink-0">
             <button
               type="button"
               onClick={() => setShowPrefs((prev) => !prev)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:border-[#182932]/30 hover:text-[var(--ink-primary)]"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] sm:min-h-[38px] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:border-[#182932]/30 hover:text-[var(--ink-primary)]"
             >
               <SlidersHorizontal size={14} aria-hidden="true" />
               <span>Preferências</span>
@@ -106,7 +106,7 @@ export function LgpdConsentBanner() {
             <button
               type="button"
               onClick={() => savePreference(false)}
-              className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[#182932]"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[var(--border-strong)] sm:min-h-[38px] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[#182932]"
             >
               Somente essenciais
             </button>
@@ -114,7 +114,7 @@ export function LgpdConsentBanner() {
             <button
               type="button"
               onClick={() => savePreference(true)}
-              className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[#182932] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#101d24]"
+              className="order-first col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#182932] px-4 sm:order-none sm:min-h-[38px] py-1.5 text-xs font-semibold text-white transition hover:bg-[#101d24]"
             >
               Aceitar e continuar
             </button>
@@ -172,7 +172,7 @@ export function LgpdConsentBanner() {
               <button
                 type="button"
                 onClick={() => savePreference(analyticsEnabled)}
-                className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-[var(--accent-primary)] sm:min-h-[36px] sm:w-auto px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
               >
                 Salvar minhas preferências
               </button>
