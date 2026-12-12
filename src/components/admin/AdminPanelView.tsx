@@ -74,9 +74,9 @@ export function AdminPanelView() {
     });
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = loginAdmin(email, password);
+    const res = await loginAdmin(email, password);
     if (!res.ok) {
       setLoginError(res.error || "Falha na autenticação.");
       return;

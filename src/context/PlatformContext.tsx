@@ -35,8 +35,10 @@ function postJson(url: string, body: unknown, method: "POST" | "PATCH" | "DELETE
   });
 }
 
-const STORAGE_KEY = "lar-dos-sonhos:platform-v1";
-const ADMIN_SESSION_KEY = "lar-dos-sonhos:admin-session-v1";
+// v2: o navegador guarda só as fichas do próprio visitante (a v1 chegou a guardar dados de outros clientes)
+const STORAGE_KEY = "lar-dos-sonhos:platform-v2";
+const LEGACY_STORAGE_KEY = "lar-dos-sonhos:platform-v1";
+const LEGACY_ADMIN_SESSION_KEY = "lar-dos-sonhos:admin-session-v1";
 
 interface PersistedState {
   activeJourneyId: string;
@@ -54,6 +56,14 @@ interface AdminSession {
   email: string;
   name: string;
   loggedInAt: string;
+}
+
+function buildAdminSession(email: string): AdminSession {
+  return {
+    email,
+    name: email.split("@")[0].replace(/[._-]/g, " "),
+    loggedInAt: new Date().toISOString(),
+  };
 }
 
 interface PlatformContextValue {
@@ -80,7 +90,7 @@ interface PlatformContextValue {
   startNewJourney: () => void;
   consolidateActiveJourney: () => void;
   resumeJourneyById: (journeyId: string) => void;
-  resumeJourneyByProtocol: (protocol: string) => boolean;
+  resumeJourneyByProtocol: (protocol: string, contact: string) => Promise<boolean>;
   recordDevelopmentView: (developmentId: string) => void;
   toggleFavoriteLot: (lotId: string) => void;
   toggleFavoriteDevelopment: (developmentId: string) => void;
@@ -92,7 +102,7 @@ interface PlatformContextValue {
   }) => PurchaseInterest;
 
   // Admin auth
-  loginAdmin: (email: string, password: string) => { ok: boolean; error?: string };
+  loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logoutAdmin: () => void;
 
   // Admin journey management
@@ -152,10 +162,87 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null);
   const journeySyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const adminLoadedIdsRef = useRef<Set<string>>(new Set());
+
+  // Carrega dados persistidos no Neon PostgreSQL quando DATABASE_URL está configurada.
+  // O servidor devolve o catálogo e só as fichas deste visitante (ou todas, na sessão admin).
+  const loadBootstrap = (isCancelled: () => boolean = () => false) => {
+    fetch("/api/platform/bootstrap", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (payload: {
+          databaseMode?: boolean;
+          isAdmin?: boolean;
+          data?: {
+            regions: Region[];
+            developments: Development[];
+            lots: Lot[];
+            realEstatePartners: RealEstatePartner[];
+            financialConsultants: FinancialConsultant[];
+            technicalPartners: TechnicalPartner[];
+            journeys: ClientJourneyRecord[];
+            purchaseInterests: PurchaseInterest[];
+          };
+        } | null) => {
+          if (isCancelled() || !payload?.databaseMode || !payload.data) return;
+          setDatabaseMode(true);
+          const db = payload.data;
+          adminLoadedIdsRef.current = payload.isAdmin
+            ? new Set(db.journeys.map((j) => j.id))
+            : new Set();
+          setState((prev) => {
+            const dbJourneyIds = new Set(db.journeys.map((j) => j.id));
+            const localActive = prev.journeys.find((j) => j.id === prev.activeJourneyId);
+            const mergedJourneys =
+              localActive && !dbJourneyIds.has(localActive.id)
+                ? [localActive, ...db.journeys]
+                : db.journeys.length > 0
+                  ? db.journeys
+                  : prev.journeys;
+
+            const nextActiveId = mergedJourneys.some((j) => j.id === prev.activeJourneyId)
+              ? prev.activeJourneyId
+              : mergedJourneys[0]?.id || prev.activeJourneyId;
+
+            return {
+              ...prev,
+              activeJourneyId: nextActiveId,
+              journeys: mergedJourneys,
+              regions: db.regions.length > 0 ? db.regions : prev.regions,
+              developments: db.developments.length > 0 ? db.developments : prev.developments,
+              lots: db.lots,
+              realEstatePartners: db.realEstatePartners,
+              financialConsultants: db.financialConsultants,
+              technicalPartners: db.technicalPartners,
+              purchaseInterests: db.purchaseInterests,
+            };
+          });
+        }
+      )
+      .catch(() => {
+        // Permanece em modo local
+      });
+  };
+
   useEffect(() => {
     let cancelled = false;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      let raw = window.localStorage.getItem(STORAGE_KEY);
+      const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (!raw && legacyRaw) {
+        // Migração: mantém só a ficha ativa deste navegador e descarta o restante
+        const legacy = JSON.parse(legacyRaw) as Partial<PersistedState>;
+        const own = (legacy.journeys || []).filter((j) => j.id === legacy.activeJourneyId);
+        raw = JSON.stringify({
+          ...legacy,
+          journeys: own,
+          purchaseInterests: (legacy.purchaseInterests || []).filter((i) =>
+            own.some((j) => j.id === i.journeyId)
+          ),
+        });
+      }
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      window.localStorage.removeItem(LEGACY_ADMIN_SESSION_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedState>;
         if (parsed.journeys && parsed.journeys.length > 0) {
@@ -203,68 +290,24 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           }));
         }
       }
-      const rawAdmin = window.localStorage.getItem(ADMIN_SESSION_KEY);
-      if (rawAdmin) {
-        setAdminSession(JSON.parse(rawAdmin) as AdminSession);
-      }
     } catch {
       // Fallback to default state if storage is unavailable
     } finally {
       setHydrated(true);
     }
 
-    // Carrega dados persistidos no Neon PostgreSQL quando DATABASE_URL está configurada
-    fetch("/api/platform/bootstrap", { cache: "no-store" })
+    // Sessão administrativa é validada no servidor (cookie HttpOnly), nunca no navegador
+    fetch("/api/admin/session", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (payload: {
-          databaseMode?: boolean;
-          data?: {
-            regions: Region[];
-            developments: Development[];
-            lots: Lot[];
-            realEstatePartners: RealEstatePartner[];
-            financialConsultants: FinancialConsultant[];
-            technicalPartners: TechnicalPartner[];
-            journeys: ClientJourneyRecord[];
-            purchaseInterests: PurchaseInterest[];
-          };
-        } | null) => {
-          if (cancelled || !payload?.databaseMode || !payload.data) return;
-          setDatabaseMode(true);
-          const db = payload.data;
-          setState((prev) => {
-            const dbJourneyIds = new Set(db.journeys.map((j) => j.id));
-            const localActive = prev.journeys.find((j) => j.id === prev.activeJourneyId);
-            const mergedJourneys =
-              localActive && !dbJourneyIds.has(localActive.id)
-                ? [localActive, ...db.journeys]
-                : db.journeys.length > 0
-                  ? db.journeys
-                  : prev.journeys;
-
-            const nextActiveId = mergedJourneys.some((j) => j.id === prev.activeJourneyId)
-              ? prev.activeJourneyId
-              : mergedJourneys[0]?.id || prev.activeJourneyId;
-
-            return {
-              ...prev,
-              activeJourneyId: nextActiveId,
-              journeys: mergedJourneys,
-              regions: db.regions.length > 0 ? db.regions : prev.regions,
-              developments: db.developments.length > 0 ? db.developments : prev.developments,
-              lots: db.lots,
-              realEstatePartners: db.realEstatePartners,
-              financialConsultants: db.financialConsultants,
-              technicalPartners: db.technicalPartners,
-              purchaseInterests: db.purchaseInterests,
-            };
-          });
-        }
-      )
+      .then((data: { admin?: boolean; email?: string | null } | null) => {
+        if (cancelled || !data?.admin || !data.email) return;
+        setAdminSession(buildAdminSession(data.email));
+      })
       .catch(() => {
-        // Permanece em modo local
+        // silencioso
       });
+
+    loadBootstrap(() => cancelled);
 
     return () => {
       cancelled = true;
@@ -274,7 +317,20 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const adminIds = adminLoadedIdsRef.current;
+      const persisted: PersistedState =
+        adminIds.size > 0
+          ? {
+              ...state,
+              journeys: state.journeys.filter(
+                (j) => !adminIds.has(j.id) || j.id === state.activeJourneyId
+              ),
+              purchaseInterests: state.purchaseInterests.filter(
+                (i) => !adminIds.has(i.journeyId) || i.journeyId === state.activeJourneyId
+              ),
+            }
+          : state;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
     } catch {
       // Ignore quota errors on large local files
     }
@@ -484,17 +540,58 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const resumeJourneyByProtocol = (protocolInput: string): boolean => {
+  const resumeJourneyByProtocol: PlatformContextValue["resumeJourneyByProtocol"] = async (
+    protocolInput,
+    contactInput
+  ) => {
     const clean = protocolInput.trim().toUpperCase();
-    const found = state.journeys.find(
-      (j) =>
-        j.protocol?.toUpperCase() === clean ||
-        j.client.email.trim().toUpperCase() === clean
+    const contact = contactInput.trim().toLowerCase();
+    const digits = contact.replace(/\D/g, "");
+    if (!clean || !contact) return false;
+
+    const matchesContact = (j: ClientJourneyRecord) =>
+      contact.includes("@")
+        ? j.client.email.trim().toLowerCase() === contact
+        : digits.length >= 8 && j.client.whatsapp.replace(/\D/g, "").endsWith(digits);
+
+    const local = state.journeys.find(
+      (j) => j.protocol?.toUpperCase() === clean && matchesContact(j)
     );
-    if (!found) return false;
-    setState((prev) => ({ ...prev, activeJourneyId: found.id }));
-    return true;
+    if (local) {
+      setState((prev) => ({ ...prev, activeJourneyId: local.id }));
+      return true;
+    }
+    if (!databaseMode) return false;
+
+    try {
+      const res = await fetch("/api/platform/journey/resume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ protocol: clean, contact: contactInput.trim() }),
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        journey?: ClientJourneyRecord;
+        purchaseInterests?: PurchaseInterest[];
+      };
+      const found = data.journey;
+      if (!data.ok || !found) return false;
+      setState((prev) => ({
+        ...prev,
+        activeJourneyId: found.id,
+        journeys: [found, ...prev.journeys.filter((j) => j.id !== found.id)],
+        purchaseInterests: [
+          ...(data.purchaseInterests || []),
+          ...prev.purchaseInterests.filter((i) => i.journeyId !== found.id),
+        ],
+      }));
+      return true;
+    } catch {
+      return false;
+    }
   };
+
 
   const recordDevelopmentView = (developmentId: string) => {
     updateActiveJourney((prev) => {
@@ -598,41 +695,59 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }));
 
     if (databaseMode) {
-      postJson("/api/platform/interests", { interest: record }, "POST");
+      const journeySnapshot = activeJourney;
+      fetch("/api/platform/journey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ journey: journeySnapshot }),
+      })
+        .catch(() => null)
+        .finally(() => {
+          postJson("/api/platform/interests", { interest: record }, "POST");
+        });
     }
 
     return record;
   };
 
-  const loginAdmin: PlatformContextValue["loginAdmin"] = (email, password) => {
+  const loginAdmin: PlatformContextValue["loginAdmin"] = async (email, password) => {
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !password.trim()) {
+    if (!cleanEmail || !password) {
       return { ok: false, error: "Informe e-mail e senha para acessar o painel." };
     }
-    if (password.trim().length < 6) {
-      return { ok: false, error: "A senha deve ter pelo menos 6 caracteres." };
-    }
-    const session: AdminSession = {
-      email: cleanEmail,
-      name: cleanEmail.split("@")[0].replace(/[._-]/g, " "),
-      loggedInAt: new Date().toISOString(),
-    };
-    setAdminSession(session);
     try {
-      window.localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+      const res = await fetch("/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, password }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        return { ok: false, error: data?.error || "Falha na autenticação." };
+      }
+      setAdminSession(buildAdminSession(cleanEmail));
+      loadBootstrap();
+      return { ok: true };
     } catch {
-      // ignore
+      return { ok: false, error: "Sem conexão com o servidor. Tente novamente." };
     }
-    return { ok: true };
   };
 
   const logoutAdmin = () => {
+    fetch("/api/admin/session", { method: "DELETE" }).catch(() => {
+      // silencioso
+    });
     setAdminSession(null);
-    try {
-      window.localStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
-      // ignore
-    }
+    // Remove da memória do navegador as fichas que só a sessão admin podia ver
+    const adminIds = adminLoadedIdsRef.current;
+    adminLoadedIdsRef.current = new Set();
+    setState((prev) => ({
+      ...prev,
+      journeys: prev.journeys.filter((j) => !adminIds.has(j.id) || j.id === prev.activeJourneyId),
+      purchaseInterests: prev.purchaseInterests.filter(
+        (i) => !adminIds.has(i.journeyId) || i.journeyId === prev.activeJourneyId
+      ),
+    }));
   };
 
   const updateJourneyById: PlatformContextValue["updateJourneyById"] = (

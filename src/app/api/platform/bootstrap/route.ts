@@ -1,10 +1,12 @@
-import { NextResponse } from "next/server";
-import { getSql, isDatabaseConfigured } from "@/lib/db";
+import { NextRequest, NextResponse } from "next/server";
+import { getSql, isDatabaseConfigured, toUuid } from "@/lib/db";
 import { loadPlatformSnapshot } from "@/lib/neonRepository";
+import { getAdminFromRequest } from "@/lib/adminAuth";
+import { getOwnedJourneyIds } from "@/lib/journeyOwnership";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const sql = getSql();
   if (!sql || !isDatabaseConfigured()) {
     return NextResponse.json({ databaseMode: false });
@@ -12,9 +14,24 @@ export async function GET() {
 
   try {
     const data = await loadPlatformSnapshot(sql);
-    return NextResponse.json({ databaseMode: true, data });
+    const isAdmin = Boolean(getAdminFromRequest(request));
+
+    // Visitante comum recebe o catálogo e apenas as fichas que são dele.
+    // A base completa de clientes só sai do servidor para a sessão administrativa.
+    if (!isAdmin) {
+      const owned = new Set(getOwnedJourneyIds(request));
+      data.journeys = data.journeys.filter((j) => owned.has(toUuid(j.id)));
+      data.purchaseInterests = data.purchaseInterests.filter((i) =>
+        owned.has(toUuid(i.journeyId))
+      );
+    }
+
+    return NextResponse.json(
+      { databaseMode: true, isAdmin, data },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
-    console.error("[Neon bootstrap error]", error);
+    console.error("[Neon bootstrap error]", error instanceof Error ? error.message : "erro");
     return NextResponse.json(
       {
         databaseMode: false,

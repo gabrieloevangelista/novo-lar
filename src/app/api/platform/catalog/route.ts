@@ -22,6 +22,16 @@ import type {
   Region,
   TechnicalPartner,
 } from "@/types/platform";
+import { getAdminFromRequest } from "@/lib/adminAuth";
+import { forbidden, guardMutation } from "@/lib/apiGuards";
+
+/** Catálogo (loteamentos, lotes, parceiros) só é alterado pela sessão administrativa. */
+function requireAdmin(request: NextRequest) {
+  const blocked = guardMutation(request, "catalog");
+  if (blocked) return blocked;
+  if (!getAdminFromRequest(request)) return forbidden();
+  return null;
+}
 
 type CatalogAction =
   | { entity: "region"; payload: Region }
@@ -32,6 +42,8 @@ type CatalogAction =
   | { entity: "technicalPartner"; payload: TechnicalPartner };
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
   const sql = getSql();
   if (!sql) {
     return NextResponse.json({ ok: false, skipped: true });
@@ -63,7 +75,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("[Neon catalog POST error]", error);
+    console.error("[Neon catalog POST error]", error instanceof Error ? error.message : "erro");
     return NextResponse.json(
       { ok: false, error: "Erro ao salvar item de catálogo no Neon." },
       { status: 500 }
@@ -72,6 +84,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
   const sql = getSql();
   if (!sql) {
     return NextResponse.json({ ok: false, skipped: true });
@@ -107,7 +121,7 @@ export async function DELETE(request: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("[Neon catalog DELETE error]", error);
+    console.error("[Neon catalog DELETE error]", error instanceof Error ? error.message : "erro");
     return NextResponse.json(
       { ok: false, error: "Erro ao excluir item de catálogo no Neon." },
       { status: 500 }
