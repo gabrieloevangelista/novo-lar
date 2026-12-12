@@ -22,6 +22,7 @@ import { AppFooter } from "@/components/AppFooter";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { DualRangeSlider } from "@/components/ui/DualRangeSlider";
 import { usePlatform } from "@/context/PlatformContext";
+import { getDevelopmentCover } from "@/lib/developmentCovers";
 import { buildWhatsAppUrl } from "@/lib/integrations";
 import { DEVELOPMENT_TYPE_LABELS, INFRASTRUCTURE_OPTIONS } from "@/lib/seedData";
 import { LAND_STANDARD_LABELS, type LandStandard } from "@/lib/residentialCatalog";
@@ -266,7 +267,8 @@ function LoteamentoItem({
 
   const officialCandidates = useMemo(() => {
     const list: string[] = [];
-    if (dev.coverImageUrl) list.push(dev.coverImageUrl);
+    const cover = dev.coverImageUrl || getDevelopmentCover(dev.slug)?.url;
+    if (cover) list.push(cover);
     if (meta?.imageCandidates && meta.imageCandidates.length > 0) {
       for (const c of meta.imageCandidates) {
         if (!list.includes(c)) list.push(c);
@@ -275,7 +277,7 @@ function LoteamentoItem({
       list.push(meta.imageUrl);
     }
     return list;
-  }, [dev.coverImageUrl, meta]);
+  }, [dev.coverImageUrl, dev.slug, meta]);
 
   const picked = pickUniqueOfficialCandidate(dev.id, officialCandidates, candidateIdx);
   const photoUrl = picked.url;
