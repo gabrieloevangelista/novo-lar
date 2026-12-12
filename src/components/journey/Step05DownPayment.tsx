@@ -193,6 +193,10 @@ export function Step05DownPayment() {
             Entrada mínima de <strong>20%</strong>. Escolha o percentual estimado do valor total da
             obra que pretende destinar à entrada.
           </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+            A entrada mínima de 20% é usada no início da obra para regularizações, logística,
+            mobilização da equipe e mão de obra, e instalação do canteiro.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2.5">
