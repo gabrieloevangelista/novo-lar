@@ -12,9 +12,175 @@ export type DevelopmentCover = {
   /** Página onde a foto foi encontrada */
   source: string;
   aerial: boolean;
+  /** Capas antigas que podem ser trocadas por esta no banco (ex.: foto pequena demais) */
+  replaces?: string[];
 };
 
 export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
+  "alphaville-tambore-1": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734715869051x473678174799604160/its-cwnc95xk086.jpeg",
+    source: "https://itshouses.com/condominio/tambore-1",
+    aerial: false,
+  },
+  "alphaville-tambore-2": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735323764603x845211827488407900/its-wwcb5zn200n.jpeg",
+    source: "https://itshouses.com/condominio/tambore-2",
+    aerial: false,
+  },
+  "alphaville-tambore-3": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734549926205x891450028817909500/its-g8e5f139ji.jpeg",
+    source: "https://itshouses.com/condominio/tambore-3",
+    aerial: false,
+  },
+  "alphaville-residencial-1": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1733752932049x376677394821338000/its-iwf8mr75f3g.jpeg",
+    source: "https://itshouses.com/condominio/alphaville-residencial-1",
+    aerial: false,
+  },
+  "alphaville-residencial-2": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734123234727x316849990565845300/its-c6o3f4njo7l.jpeg",
+    source: "https://itshouses.com/condominio/alphaville-residencial-dois",
+    aerial: false,
+  },
+  "alphaville-residencial-3": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734626105991x325445220606734850/its-i4trc422r4s.jpeg",
+    source: "https://itshouses.com/condominio/alphaville-residencial-3",
+    aerial: false,
+  },
+  "alphaville-residencial-4": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735230405602x879579598517045800/its-fyai514xzgm.jpeg",
+    source: "https://itshouses.com/condominio/residencial-alphaville-4",
+    aerial: false,
+  },
+  "alphaville-residencial-5": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734636227039x715434053844133900/its-gfntnehfiot.jpeg",
+    source: "https://itshouses.com/condominio/alphaville-residencial-cinco",
+    aerial: false,
+  },
+  "alphaville-residencial-8": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734639692401x831268488867099400/its-g9m5y8t6ssg.jpeg",
+    source: "https://itshouses.com/condominio/residencial-alphaville-8",
+    aerial: false,
+  },
+  "alphaville-residencial-9": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734552997668x190498306683549500/its-gnyu30gt68.jpeg",
+    source: "https://itshouses.com/condominio/alphaville-residencial-nove",
+    aerial: false,
+  },
+  "alphaville-residencial-10": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1744311936452x712498985233822800/its-wejq2honpzc.jpeg",
+    source: "https://itshouses.com/condominio/residencial-alphaville-10",
+    aerial: false,
+  },
+  "alphaville-residencial-11": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734713341428x741036967454133900/its-ntihi57q57s.jpeg",
+    source: "https://itshouses.com/condominio/alphaville-residencial-onze",
+    aerial: false,
+  },
+  "alphaville-residencial-12": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1742813238876x218858645436957660/its-yvyib5dlch.jpeg",
+    source: "https://itshouses.com/condominio/alphaville-residencial-12",
+    aerial: false,
+  },
+  "alphaville-tambore-10": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/condominio-images/tambore-10/1772701443385-eajfpe.webp",
+    source: "https://itshouses.com/condominio/tambore-10",
+    aerial: false,
+  },
+  "alphaville-burle-marx": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734627288548x120667741450621870/its-zup6fgra2ya.jpeg",
+    source: "https://itshouses.com/condominio/burle-marx",
+    aerial: false,
+  },
+  "alphaville-tambore-4": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735324548659x229041862662511240/its-6r611yydafo.jpeg",
+    source: "https://itshouses.com/condominio/tambore-4",
+    aerial: false,
+  },
+  "alphaville-tambore-5": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735325251133x328573752142600450/its-9smh7kbyu9b.jpeg",
+    source: "https://itshouses.com/condominio/tambore-5",
+    aerial: false,
+  },
+  "alphaville-tambore-7": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1742214621496x931814446588735700/its-bp38g7m6cer.jpeg",
+    source: "https://itshouses.com/condominio/tambore-7",
+    aerial: false,
+  },
+  "alphaville-tambore-11": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735328245451x856276031811752300/its-pwc9twvot09.jpeg",
+    source: "https://itshouses.com/condominio/tambore-11",
+    aerial: false,
+  },
+  "alphaville-residencial-6": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1734635790586x882064305322186900/its-vc8uto8rddh.jpeg",
+    source: "https://itshouses.com/condominio/residencial-alphaville-6",
+    aerial: false,
+  },
+  "alphaville-genesis-1": {
+    url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735238625959x690199119198820900/its-2xtlt6bzt5y.jpeg",
+    source: "https://itshouses.com/condominio/genesis-1",
+    aerial: false,
+  },
+  "alphaville-genesis-2": {
+    url: "https://genesis2.org.br/images/portfolio/1.jpg",
+    source: "https://genesis2.org.br/",
+    // A foto anterior (382 px de largura) era pequena demais e o card mostrava o marcador vazio
+    replaces: [
+      "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1735238963365x550800262079112600/its-dpq28dv6epl.jpeg",
+    ],
+    aerial: false,
+  },
+  "alphaville-residencial-zero": {
+    url: "https://alphavillezero.org.br/zero/upload/slideshow/Banner05.jpg",
+    source: "https://alphavillezero.org.br/",
+    aerial: false,
+  },
+  "alphaville-residencial-plus": {
+    url: "https://vivadigitalsa.com.br/wp-content/uploads/2020/12/condominio234.jpg",
+    source: "https://vivadigitalsa.com.br/o-aconchegante-alpha-plus/",
+    aerial: false,
+  },
+  "alphaville-conde-1": {
+    url: "https://www.alphavillecasas.com/imagens/imagens/casas_em_alphaville_1_7AA4XEES2PHGAJU6.jpg",
+    source: "https://www.alphavillecasas.com/residenciais/?condominio=Residencial%20Alpha%20Conde",
+    aerial: false,
+  },
+  "alphaville-conde-2": {
+    url: "https://www.quintoandar.com.br/img/1200x0/filters:quality(85)/893034251-938.1778457996941andreteixeirafotos052.jpg",
+    source: "https://www.quintoandar.com.br/condominio/residencial-alpha-conde-alphaville-conde-ii-barueri-0d71sl6ywd",
+    aerial: false,
+  },
+  "alphaville-dom-pedro-1": {
+    url: "https://tkdaudiovisual.com.br/condominios/alphaville-dom-pedro-campinas/img/alphaville-dom-pedro-hero-clube-800.webp",
+    source: "https://tkdaudiovisual.com.br/condominios/alphaville-dom-pedro-campinas/",
+    aerial: false,
+  },
+  "alphaville-nova-esplanada": {
+    url: "https://cdn1.valuegaia.com.br/gaiasite/3605/media/8cd84a5ee401e6d8f01bc6261d24f630-1322677099_alphaville_votorantim_03_r01.jpg",
+    source: "https://www.belchagasimoveis.com.br/condominio-alphaville-nova-esplanada-votorantim",
+    aerial: false,
+  },
+  "alphaville-piracicaba": {
+    url: "https://www.friasneto.com.br/foto_informativos/2026/641/alphaville-piracicaba-em-2026-guia-completo-do-condominio-de-alto-padrao-em-santa-rosa-dos-ipes-16-06-2026_10-10-08-0.jpg",
+    source: "https://www.friasneto.com.br/noticias/noticias-14/mercado-imobiliario-25/alphaville-piracicaba-em-2026--guia-completo-do-condominio-de-alto-padrao-em-santa-rosa-dos-ipes-641",
+    aerial: false,
+  },
+  "alphaville-indaiatuba": {
+    url: "https://alphaville.com.br/wp-content/uploads/2025/10/24-Alphaville-Indaiatuba-Fotomontagem-2-R01-3.jpg",
+    source: "https://alphaville.com.br/produto/alphaville-indaiatuba/",
+    aerial: true,
+  },
+  "alphaville-casas-dom-pedro-0": {
+    url: "https://alphaville.com.br/wp-content/uploads/2024/09/DJI_2238-HDR.jpg",
+    source: "https://alphaville.com.br/produto/casas-alphaville-dom-pedro-0/",
+    aerial: true,
+  },
+  "alphaville-terras-alpha-ribeirao-preto": {
+    url: "https://alphaville.com.br/wp-content/uploads/2024/09/Alphaville_Ribeirao_Preto_Fotomontagem_HR.jpg",
+    source: "https://alphaville.com.br/produto/terras-alpha-ribeirao-preto/",
+    aerial: true,
+  },
   "alphaville-campinas": {
     url: "https://alphaville.com.br/wp-content/uploads/2025/01/IMA-ALPHAVILLE_CAMPINAS-VIA_PRIMARIA_FUNDO-ALTA.jpg",
     source: "https://alphaville.com.br/produto/lotes-comerciais-parque-alphaville-campinas/",

@@ -115,11 +115,12 @@ export const INITIAL_REGIONS: Region[] = [
     slug: "alphaville-sp",
     name: "Alphaville em SP",
     description:
-      "Todos os residenciais Alphaville no estado de São Paulo: Barueri, Santana de Parnaíba, Campinas, Itu, Sorocaba, Votorantim, Piracicaba e Ribeirão Preto.",
+      "Todos os residenciais Alphaville no estado de São Paulo: Barueri, Santana de Parnaíba, Campinas, Indaiatuba, Itu, Sorocaba, Votorantim, Piracicaba e Ribeirão Preto.",
     cities: [
       "Barueri",
       "Santana de Parnaíba",
       "Campinas",
+      "Indaiatuba",
       "Itu",
       "Sorocaba",
       "Votorantim",
