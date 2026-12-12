@@ -273,18 +273,18 @@ export function Step01ClientData() {
             Deseja continuar seu cadastro anterior ou começar uma nova ficha? (Todas as suas fichas
             ficam organizadas no mesmo histórico.)
           </p>
-          <div className="mt-3.5 flex flex-wrap gap-2.5">
+          <div className="mt-4 flex flex-col gap-3 sm:mt-3.5 sm:flex-row sm:flex-wrap sm:gap-2.5">
             <button
               type="button"
               onClick={() => resumeJourneyById(existingOpenJourney.id)}
-              className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[#182932] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1f3743]"
+              className="inline-flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#182932] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1f3743] sm:min-h-[40px] sm:w-auto sm:rounded-lg sm:px-4 sm:py-2 sm:text-xs"
             >
               Continuar ficha em aberto
             </button>
             <button
               type="button"
               onClick={() => setAllowNewChoice(true)}
-              className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#182932]/30 bg-white px-4 py-2 text-xs font-semibold text-[#182932] transition-colors hover:bg-[#e6f2f4]"
+              className="inline-flex min-h-[52px] w-full items-center justify-center rounded-xl border border-[#182932]/30 bg-white px-5 py-3 text-sm font-semibold text-[#182932] transition-colors hover:bg-[#e6f2f4] sm:min-h-[40px] sm:w-auto sm:rounded-lg sm:px-4 sm:py-2 sm:text-xs"
             >
               Começar uma nova ficha
             </button>
