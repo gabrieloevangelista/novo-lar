@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowSquareOut,
   Buildings,
   CheckCircle,
@@ -691,6 +692,32 @@ function LoteamentosContent() {
   const [contactedIds, setContactedIds] = useState<string[]>([]);
   const listTopRef = useRef<HTMLDivElement | null>(null);
 
+  // Desktop: a barra da Jornada fica em destaque no topo; quando sai da tela no scroll,
+  // aparece uma versão compacta fixa no rodapé para o botão de seguir não se perder.
+  // Some de novo quando o rodapé do site entra na tela, para não cobrir os links dele.
+  const journeyBarRef = useRef<HTMLDivElement | null>(null);
+  const [journeyBarScrolledPast, setJourneyBarScrolledPast] = useState(false);
+  const [footerVisible, setFooterVisible] = useState(false);
+  const journeyBarOut = journeyBarScrolledPast && !footerVisible;
+  useEffect(() => {
+    const el = journeyBarRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setJourneyBarScrolledPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    const footer = document.querySelector("footer");
+    const footerObserver = footer
+      ? new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting), { threshold: 0 })
+      : null;
+    if (footer && footerObserver) footerObserver.observe(footer);
+    return () => {
+      observer.disconnect();
+      footerObserver?.disconnect();
+    };
+  }, []);
+
   const activeRegions = useMemo(
     () => regions.filter((r) => r.active).sort((a, b) => a.displayOrder - b.displayOrder),
     [regions]
@@ -914,18 +941,33 @@ function LoteamentosContent() {
     (btn) => btn.id === "todos" || (btn.count ?? 0) > 0
   );
 
+  const goToProjectsStep = () => {
+    if (!activeJourney.land.ownershipStatus) {
+      updateActiveJourney((prev) => ({
+        ...prev,
+        land: { ...prev.land, ownershipStatus: "EM_BUSCA_DE_TERRENO" },
+      }));
+    }
+    goToStep(4);
+    router.push("/jornada");
+  };
+
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--surface-canvas)]">
       <AppHeader />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-8 pb-28 sm:px-6 lg:px-8 lg:pb-8">
-        {/* Retorno rápido para a Jornada: no celular fica fixo no rodapé, acima da tab bar */}
-        <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-offset)+0.5rem)] z-30 grid grid-cols-2 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/95 p-2 shadow-[0_10px_30px_-12px_rgba(24,41,50,0.35)] backdrop-blur lg:static lg:mb-6 lg:flex lg:flex-wrap lg:justify-between lg:gap-3 lg:rounded-lg lg:bg-white lg:px-4 lg:py-2.5 lg:shadow-none lg:backdrop-blur-none">
+        {/* Retorno rápido para a Jornada: no celular fica fixo no rodapé, acima da tab bar.
+            No desktop fica em destaque no topo e vira uma barra compacta fixa no rodapé ao rolar. */}
+        <div
+          ref={journeyBarRef}
+          className="fixed inset-x-3 bottom-[calc(var(--tabbar-offset)+0.5rem)] z-30 grid grid-cols-2 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/95 p-2 shadow-[0_10px_30px_-12px_rgba(24,41,50,0.35)] backdrop-blur lg:static lg:mb-8 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:rounded-2xl lg:border-[#182932]/15 lg:bg-white lg:px-6 lg:py-5 lg:shadow-[0_12px_32px_-18px_rgba(24,41,50,0.35)] lg:backdrop-blur-none"
+        >
           <Link
             href="/jornada"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)] lg:min-h-0 lg:justify-start lg:gap-2 lg:border-0 lg:px-0"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)] lg:min-h-[48px] lg:gap-2 lg:px-4 lg:text-sm"
           >
-            <ArrowLeft size={15} aria-hidden="true" />
+            <ArrowLeft size={16} aria-hidden="true" />
             <span className="lg:hidden">
               Mapa (Etapa {String(activeJourney.currentStep).padStart(2, "0")})
             </span>
@@ -934,22 +976,45 @@ function LoteamentosContent() {
             </span>
           </Link>
 
+          <div className="contents lg:flex lg:items-center lg:gap-4">
+            <p className="hidden text-sm text-[var(--ink-secondary)] xl:block">
+              Escolheu o loteamento ou ainda está pesquisando? Você pode seguir.
+            </p>
+            <button
+              type="button"
+              onClick={goToProjectsStep}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#182932] px-3 text-xs font-semibold text-white hover:bg-[#22394a] lg:min-h-[48px] lg:px-6 lg:text-sm"
+            >
+              <span className="lg:hidden">Seguir para Etapa 04</span>
+              <span className="hidden lg:inline">Seguir para Etapa 04 (Projetos)</span>
+              <ArrowRight size={16} aria-hidden="true" className="hidden lg:inline" />
+            </button>
+          </div>
+        </div>
+
+        {/* Versão compacta (só desktop), fixa no rodapé enquanto a barra do topo está fora da tela */}
+        <div
+          aria-hidden={!journeyBarOut}
+          className={`fixed bottom-5 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-white/95 p-1.5 shadow-[0_12px_32px_-12px_rgba(24,41,50,0.45)] backdrop-blur transition-all duration-200 lg:flex ${
+            journeyBarOut ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
+          }`}
+        >
+          <Link
+            href="/jornada"
+            tabIndex={journeyBarOut ? 0 : -1}
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[#f1f4f5]"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Mapa (Etapa {String(activeJourney.currentStep).padStart(2, "0")})
+          </Link>
           <button
             type="button"
-            onClick={() => {
-              if (!activeJourney.land.ownershipStatus) {
-                updateActiveJourney((prev) => ({
-                  ...prev,
-                  land: { ...prev.land, ownershipStatus: "EM_BUSCA_DE_TERRENO" },
-                }));
-              }
-              goToStep(4);
-              router.push("/jornada");
-            }}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#182932] px-3 text-xs font-semibold text-white lg:min-h-0 lg:bg-[var(--accent-soft)] lg:px-3.5 lg:py-1.5 lg:text-[var(--accent-primary)] lg:hover:bg-[#d6ebdf]"
+            tabIndex={journeyBarOut ? 0 : -1}
+            onClick={goToProjectsStep}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#182932] px-4 py-2 text-xs font-semibold text-white hover:bg-[#22394a]"
           >
-            <span className="lg:hidden">Seguir para Etapa 04</span>
-            <span className="hidden lg:inline">Seguir para Etapa 04 (Projetos)</span>
+            Seguir para Etapa 04
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         </div>
 
