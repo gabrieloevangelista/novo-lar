@@ -100,11 +100,6 @@ export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
     source: "https://itshouses.com/condominio/tambore-5",
     aerial: false,
   },
-  "alphaville-tambore-6": {
-    url: "https://www.quintoandar.com.br/img/1200x0/filters:quality(85)/895785556-561.0105651324445IMG0019.jpg",
-    source: "https://itshouses.com/condominio/tambore-6",
-    aerial: false,
-  },
   "alphaville-tambore-7": {
     url: "https://rzsotlrmjrkslsltnntg.supabase.co/storage/v1/object/public/property-images/bubble/f1742214621496x931814446588735700/its-bp38g7m6cer.jpeg",
     source: "https://itshouses.com/condominio/tambore-7",
@@ -146,7 +141,7 @@ export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
     aerial: false,
   },
   "alphaville-conde-2": {
-    url: "https://www.quintoandar.com.br/img/3840x0/filters:quality(85)/893034251-938.1778457996941andreteixeirafotos052.jpg",
+    url: "https://www.quintoandar.com.br/img/1200x0/filters:quality(85)/893034251-938.1778457996941andreteixeirafotos052.jpg",
     source: "https://www.quintoandar.com.br/condominio/residencial-alpha-conde-alphaville-conde-ii-barueri-0d71sl6ywd",
     aerial: false,
   },
@@ -163,11 +158,6 @@ export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
   "alphaville-piracicaba": {
     url: "https://www.friasneto.com.br/foto_informativos/2026/641/alphaville-piracicaba-em-2026-guia-completo-do-condominio-de-alto-padrao-em-santa-rosa-dos-ipes-16-06-2026_10-10-08-0.jpg",
     source: "https://www.friasneto.com.br/noticias/noticias-14/mercado-imobiliario-25/alphaville-piracicaba-em-2026--guia-completo-do-condominio-de-alto-padrao-em-santa-rosa-dos-ipes-641",
-    aerial: false,
-  },
-  "alphaville-ribeirao-preto": {
-    url: "https://axvliw1bcpyx.objectstorage.sa-vinhedo-1.oci.customer-oci.com/n/axvliw1bcpyx/b/ksi/o/1168/foto_edificio_/2024/3483/ribeirao-preto-alphaville-alphaville-ii-10-09-2024_15-21-18-14.jpg",
-    source: "https://www.ribeiraoimoveis.com.br/comprar/Ribeirao-Preto/Terreno/Condominio/Alphaville/11936",
     aerial: false,
   },
   "alphaville-indaiatuba": {
