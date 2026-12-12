@@ -1438,7 +1438,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     commercialContactName: "Corretor Responsável",
     commercialPhone: "",
     commercialWhatsapp: "",
-    website: "http://www.fazendaserrazul.com.br/",
+    website: "https://www.fazendaserrazul.com.br/",
     developmentType: "loteamento_fechado",
     commercialStatus: "em_breve",
     isNew: false,
