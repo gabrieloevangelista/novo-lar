@@ -613,8 +613,8 @@ type QuickHighlight =
   | "swiss_park";
 
 /** Padrão da paginação; o visitante pode trocar para uma das opções abaixo. */
-const DEFAULT_ITEMS_PER_PAGE = 12;
-const PAGE_SIZE_OPTIONS = [50, 100, 200];
+const DEFAULT_ITEMS_PER_PAGE = 20;
+const PAGE_SIZE_OPTIONS = [20, 50, 100, 200];
 
 function matchesGroupFilter(dev: Development, group: QuickHighlight): boolean {
   const hay = `${dev.developerName} ${dev.name} ${dev.slug}`.toLowerCase();
@@ -1036,9 +1036,6 @@ function LoteamentosContent() {
                   aria-label="Loteamentos por página"
                   className="min-h-[36px] rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 >
-                  {itemsPerPage === DEFAULT_ITEMS_PER_PAGE && (
-                    <option value={DEFAULT_ITEMS_PER_PAGE}>{DEFAULT_ITEMS_PER_PAGE} (padrão)</option>
-                  )}
                   {PAGE_SIZE_OPTIONS.map((size) => (
                     <option key={size} value={size}>
                       {size}
