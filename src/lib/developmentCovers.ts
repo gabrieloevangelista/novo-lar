@@ -151,6 +151,16 @@ export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
     source: "https://www.quintoandar.com.br/condominio/residencial-alpha-conde-alphaville-conde-ii-barueri-0d71sl6ywd",
     aerial: false,
   },
+  "alphaville-aldeia-da-serra": {
+    url: "https://clubealdeiadaserra.com.br/assets/drone-02.jpg",
+    source: "https://www.clubealdeiadaserra.com.br/",
+    aerial: true,
+  },
+  "alphaville-dom-pedro-2": {
+    url: "https://app.myvillage.com.br/img/landingPage/bgDomPedroII-04.jpg",
+    source: "https://app.myvillage.com.br/alphaville-dompedro2.html",
+    aerial: true,
+  },
   "alphaville-dom-pedro-1": {
     url: "https://tkdaudiovisual.com.br/condominios/alphaville-dom-pedro-campinas/img/alphaville-dom-pedro-hero-clube-800.webp",
     source: "https://tkdaudiovisual.com.br/condominios/alphaville-dom-pedro-campinas/",
