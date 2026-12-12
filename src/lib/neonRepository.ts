@@ -391,6 +391,11 @@ export async function syncMissingCatalogDb(sql: SqlClient) {
       await upsertRegionDb(sql, reg);
     }
 
+    // Terras de São José I e II eram um registro só; agora são dois (I e II), como no Google Maps.
+    // Renomeia o antigo só se ainda estiver com o nome conjunto (não mexe em edição do admin).
+    await sql`update public.developments set name = 'Terras de São José I'
+      where slug = 'terras-de-sao-jose-itu' and name = 'Terras de São José I e II'`;
+
     const devRows = await sql`select id::text as id, slug from public.developments`;
     const devIds = new Set(devRows.map((d) => String(d.id)));
     const devSlugs = new Set(devRows.map((d) => String(d.slug)));
