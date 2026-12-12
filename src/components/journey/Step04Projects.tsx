@@ -192,7 +192,7 @@ export function Step04Projects() {
           type="button"
           onClick={() => setHasProject(true)}
           aria-pressed={proj.hasProject === true}
-          className={`flex items-start gap-3.5 rounded-xl border p-5 text-left transition-all ${
+          className={`order-first flex items-start sm:order-none gap-3.5 rounded-xl border p-5 text-left transition-all ${
             proj.hasProject === true
               ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent-primary)]"
               : "border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]"

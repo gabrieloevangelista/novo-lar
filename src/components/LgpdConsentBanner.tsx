@@ -55,7 +55,7 @@ export function LgpdConsentBanner() {
       role="dialog"
       aria-live="polite"
       aria-label="Aviso de Privacidade e Cookies (LGPD)"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-4xl sm:inset-x-6 sm:bottom-5"
+      className="fixed inset-x-3 bottom-[calc(var(--tabbar-offset)+0.75rem)] z-50 mx-auto max-w-4xl sm:inset-x-6 sm:bottom-[calc(var(--tabbar-offset)+1.25rem)]"
     >
       <div className="rounded-2xl border border-[#182932]/15 bg-white/95 p-4 shadow-[0_14px_40px_rgba(24,41,50,0.16)] backdrop-blur-md sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

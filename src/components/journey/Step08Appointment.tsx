@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
+import { isPastIsoDate, todayInSaoPaulo } from "@/lib/dates";
 import { buildGoogleCalendarUrl, formatDateBR } from "@/lib/integrations";
 import type { AppointmentType } from "@/types/platform";
 
@@ -41,8 +42,30 @@ export function Step08Appointment() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  // Horários já ocupados na data selecionada (entre todas as jornadas)
-  const bookedTimesForDate = new Set<string>();
+  const minDate = todayInSaoPaulo();
+  const [remoteBooked, setRemoteBooked] = useState<string[]>([]);
+
+  // Horários ocupados vêm do servidor (só os horários, sem dados de outros clientes)
+  useEffect(() => {
+    if (!date) {
+      setRemoteBooked([]);
+      return;
+    }
+    let active = true;
+    fetch(`/api/platform/appointments?date=${encodeURIComponent(date)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { times: [] }))
+      .then((data: { times?: string[] }) => {
+        if (active) setRemoteBooked(Array.isArray(data.times) ? data.times : []);
+      })
+      .catch(() => {
+        if (active) setRemoteBooked([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [date]);
+
+  const bookedTimesForDate = new Set<string>(remoteBooked);
   if (date) {
     journeys.forEach((j) => {
       j.appointments.forEach((a) => {
@@ -57,6 +80,10 @@ export function Step08Appointment() {
     e.preventDefault();
     if (!date || !time) {
       setError("Escolha a data e um horário disponível.");
+      return;
+    }
+    if (isPastIsoDate(date)) {
+      setError("Escolha uma data a partir de hoje.");
       return;
     }
     if (bookedTimesForDate.has(time)) {
@@ -140,19 +167,25 @@ export function Step08Appointment() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <label htmlFor="apt-date" className="mb-1.5 block text-xs font-semibold">
               Data desejada *
             </label>
             <input
               id="apt-date"
               type="date"
+              min={minDate}
               value={date}
               onChange={(e) => {
+                if (isPastIsoDate(e.target.value)) {
+                  setError("Escolha uma data a partir de hoje.");
+                  return;
+                }
+                setError(null);
                 setDate(e.target.value);
                 setTime("");
               }}
-              className="w-full rounded-xl border border-[var(--border-strong)] bg-white px-4 py-2.5 text-sm"
+              className="input-date"
             />
           </div>
 

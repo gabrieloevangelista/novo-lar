@@ -915,15 +915,20 @@ function LoteamentosContent() {
     <div className="flex min-h-[100dvh] flex-col bg-[var(--surface-canvas)]">
       <AppHeader />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        {/* Retorno rápido para a Jornada */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-white px-4 py-2.5">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-8 pb-28 sm:px-6 lg:px-8 lg:pb-8">
+        {/* Retorno rápido para a Jornada: no celular fica fixo no rodapé, acima da tab bar */}
+        <div className="fixed inset-x-3 bottom-[calc(var(--tabbar-offset)+0.5rem)] z-30 grid grid-cols-2 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/95 p-2 shadow-[0_10px_30px_-12px_rgba(24,41,50,0.35)] backdrop-blur lg:static lg:mb-6 lg:flex lg:flex-wrap lg:justify-between lg:gap-3 lg:rounded-lg lg:bg-white lg:px-4 lg:py-2.5 lg:shadow-none lg:backdrop-blur-none">
           <Link
             href="/jornada"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)] lg:min-h-0 lg:justify-start lg:gap-2 lg:border-0 lg:px-0"
           >
             <ArrowLeft size={15} aria-hidden="true" />
-            Voltar ao Mapa da Jornada (Etapa {String(activeJourney.currentStep).padStart(2, "0")})
+            <span className="lg:hidden">
+              Mapa (Etapa {String(activeJourney.currentStep).padStart(2, "0")})
+            </span>
+            <span className="hidden lg:inline">
+              Voltar ao Mapa da Jornada (Etapa {String(activeJourney.currentStep).padStart(2, "0")})
+            </span>
           </Link>
 
           <button
@@ -938,9 +943,10 @@ function LoteamentosContent() {
               goToStep(4);
               router.push("/jornada");
             }}
-            className="rounded-lg bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[#d6ebdf]"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#182932] px-3 text-xs font-semibold text-white lg:min-h-0 lg:bg-[var(--accent-soft)] lg:px-3.5 lg:py-1.5 lg:text-[var(--accent-primary)] lg:hover:bg-[#d6ebdf]"
           >
-            Seguir para Etapa 04 (Projetos)
+            <span className="lg:hidden">Seguir para Etapa 04</span>
+            <span className="hidden lg:inline">Seguir para Etapa 04 (Projetos)</span>
           </button>
         </div>
 

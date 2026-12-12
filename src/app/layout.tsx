@@ -4,6 +4,7 @@ import "./globals.css";
 import { PlatformProvider } from "@/context/PlatformContext";
 import { BrandPreloader } from "@/components/BrandPreloader";
 import { LgpdConsentBanner } from "@/components/LgpdConsentBanner";
+import { MobileTabBar } from "@/components/MobileTabBar";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -26,13 +27,21 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
+  appleWebApp: {
+    capable: true,
+    title: "Novo Lar",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#182932",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -49,6 +58,7 @@ export default function RootLayout({
         <BrandPreloader />
         <PlatformProvider>
           {children}
+          <MobileTabBar />
           <LgpdConsentBanner />
         </PlatformProvider>
       </body>

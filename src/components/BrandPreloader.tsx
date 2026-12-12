@@ -14,8 +14,13 @@ export function BrandPreloader() {
   useEffect(() => {
     if (prefersReduced) return;
 
+    // Aberto como app instalado (tela inicial do celular): splash a cada abertura
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
     try {
-      if (window.sessionStorage.getItem(PRELOADER_SESSION_KEY) === "1") {
+      if (!isStandalone && window.sessionStorage.getItem(PRELOADER_SESSION_KEY) === "1") {
         return;
       }
       window.sessionStorage.setItem(PRELOADER_SESSION_KEY, "1");

@@ -7,11 +7,9 @@ import {
   CaretRight,
   Compass,
   HouseLine,
-  List,
   MapTrifold,
   SignOut,
   UserCircle,
-  X,
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
 import { computeJourneyProgress } from "@/lib/journeyEngine";
@@ -20,7 +18,6 @@ import { BrandLogo } from "@/components/BrandLogo";
 export function AppHeader() {
   const pathname = usePathname();
   const { activeJourney } = usePlatform();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [clientUser, setClientUser] = useState<{ fullName: string; email: string } | null>(null);
 
   useEffect(() => {
@@ -63,7 +60,7 @@ export function AppHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[var(--surface-strong)] text-[var(--ink-inverse)]">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[var(--surface-strong)] pt-[env(safe-area-inset-top)] text-[var(--ink-inverse)]">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
@@ -145,63 +142,9 @@ export function AppHeader() {
               </div>
             ))}
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
-            aria-expanded={mobileMenuOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-white lg:hidden"
-          >
-            {mobileMenuOpen ? (
-              <X size={20} aria-hidden="true" />
-            ) : (
-              <List size={20} aria-hidden="true" />
-            )}
-          </button>
         </div>
       </div>
 
-      {mobileMenuOpen && (
-        <nav
-          aria-label="Menu mobile"
-          className="border-t border-white/10 bg-[var(--surface-strong-hover)] px-4 py-3 lg:hidden"
-        >
-          <div className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex min-h-[44px] items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium ${
-                    isActive
-                      ? "bg-white/10 text-[var(--accent-cyan)]"
-                      : "text-white/85 hover:bg-white/5"
-                  }`}
-                >
-                  <Icon size={18} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
-                  {item.label}
-                </Link>
-              );
-            })}
-            {!isAdminRoute && (
-              <Link
-                href="/entrar"
-                onClick={() => setMobileMenuOpen(false)}
-                className="mt-1 flex min-h-[44px] items-center gap-3 rounded-md border-t border-white/10 px-3 py-2.5 text-sm font-medium text-[var(--accent-cyan)] hover:bg-white/5"
-              >
-                <UserCircle size={18} aria-hidden="true" />
-                {clientUser ? `Conta (${clientUser.fullName.split(" ")[0]})` : "Entrar / Criar conta"}
-              </Link>
-            )}
-          </div>
-        </nav>
-      )}
     </header>
   );
 }
