@@ -51,9 +51,12 @@ export const ALPHAVILLE_SP_RESIDENTIALS: AlphavilleResidential[] = [
   { slug: "dom-pedro-1", name: "Alphaville Dom Pedro", city: "Campinas", highlight: "Alphaville Campinas" },
   { slug: "dom-pedro-2", name: "Alphaville Dom Pedro 2", city: "Campinas", highlight: "Alphaville Campinas" },
   { slug: "dom-pedro-3", name: "Alphaville Dom Pedro 3", city: "Campinas", highlight: "Alphaville Campinas" },
+  { slug: "casas-dom-pedro-0", name: "Casas Alphaville Dom Pedro 0", city: "Campinas", highlight: "Alphaville Campinas" },
+  { slug: "indaiatuba", name: "Alphaville Indaiatuba", city: "Indaiatuba", highlight: "Alphaville Indaiatuba" },
   { slug: "itu", name: "Alphaville Itu", city: "Itu", highlight: "Alphaville Itu" },
   { slug: "sorocaba", name: "Alphaville Sorocaba", city: "Sorocaba", highlight: "Alphaville Sorocaba" },
   { slug: "nova-esplanada", name: "Alphaville Nova Esplanada", city: "Votorantim", highlight: "Alphaville Votorantim" },
   { slug: "piracicaba", name: "Alphaville Piracicaba", city: "Piracicaba", highlight: "Alphaville Piracicaba" },
   { slug: "ribeirao-preto", name: "Alphaville Ribeirão Preto", city: "Ribeirão Preto", highlight: "Alphaville Ribeirão Preto" },
+  { slug: "terras-alpha-ribeirao-preto", name: "Terras Alpha Ribeirão Preto", city: "Ribeirão Preto", highlight: "Alphaville Ribeirão Preto" },
 ];

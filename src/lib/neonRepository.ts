@@ -378,39 +378,57 @@ export async function seedDatabaseIfEmpty(sql: SqlClient) {
 // e seedDatabaseIfEmpty só roda com o banco vazio. Esta rotina insere no banco os
 // loteamentos (e regiões) do catálogo que ainda não existem lá, comparando por id e
 // por slug. Nunca altera nem apaga registros existentes. Uma vez por instância.
-let catalogSynced = false;
-export async function syncMissingCatalogDb(sql: SqlClient) {
-  if (catalogSynced) return;
-  catalogSynced = true;
-  try {
-    const regionRows = await sql`select id::text as id, slug from public.regions`;
-    const regionIds = new Set(regionRows.map((r) => String(r.id)));
-    const regionSlugs = new Set(regionRows.map((r) => String(r.slug)));
-    for (const reg of INITIAL_REGIONS) {
-      if (regionIds.has(toUuid(reg.id)) || regionSlugs.has(reg.slug)) continue;
-      await upsertRegionDb(sql, reg);
-    }
+// Uma promessa por instância: requisições simultâneas esperam a mesma sincronização
+// em vez de seguir com o catálogo pela metade.
+let catalogSync: Promise<void> | null = null;
+export function syncMissingCatalogDb(sql: SqlClient): Promise<void> {
+  if (!catalogSync) {
+    catalogSync = runCatalogSync(sql).catch((err) => {
+      catalogSync = null;
+      console.error("[catalogo] falha ao sincronizar", err instanceof Error ? err.message : "erro");
+    });
+  }
+  return catalogSync;
+}
 
-    // Terras de São José I e II eram um registro só; agora são dois (I e II), como no Google Maps.
-    // Renomeia o antigo só se ainda estiver com o nome conjunto (não mexe em edição do admin).
-    await sql`update public.developments set name = 'Terras de São José I'
-      where slug = 'terras-de-sao-jose-itu' and name = 'Terras de São José I e II'`;
+async function runCatalogSync(sql: SqlClient) {
+  const regionRows = await sql`select id::text as id, slug from public.regions`;
+  const regionIds = new Set(regionRows.map((r) => String(r.id)));
+  // Região do catálogo -> id real no banco (a região pode existir com o mesmo slug e outro id).
+  const regionIdBySlug = new Map(regionRows.map((r) => [String(r.slug), String(r.id)]));
+  const regionDbId = new Map<string, string>();
+  for (const reg of INITIAL_REGIONS) {
+    const catalogUuid = toUuid(reg.id);
+    if (regionIds.has(catalogUuid)) {
+      regionDbId.set(reg.id, catalogUuid);
+      continue;
+    }
+    const existing = regionIdBySlug.get(reg.slug);
+    if (existing) {
+      regionDbId.set(reg.id, existing);
+      continue;
+    }
+    await upsertRegionDb(sql, reg);
+    regionDbId.set(reg.id, catalogUuid);
+  }
 
-    const devRows = await sql`select id::text as id, slug from public.developments`;
-    const devIds = new Set(devRows.map((d) => String(d.id)));
-    const devSlugs = new Set(devRows.map((d) => String(d.slug)));
-    const missing = INITIAL_DEVELOPMENTS.filter(
-      (dev) => !devIds.has(toUuid(dev.id)) && !devSlugs.has(dev.slug)
-    );
-    for (const dev of missing) {
-      await upsertDevelopmentDb(sql, dev);
-    }
-    if (missing.length > 0) {
-      console.info(`[catalogo] ${missing.length} loteamentos do catálogo inseridos no banco`);
-    }
-  } catch (err) {
-    catalogSynced = false;
-    console.error("[catalogo] falha ao sincronizar", err instanceof Error ? err.message : "erro");
+  // Terras de São José I e II eram um registro só; agora são dois (I e II), como no Google Maps.
+  // Renomeia o antigo só se ainda estiver com o nome conjunto (não mexe em edição do admin).
+  await sql`update public.developments set name = 'Terras de São José I'
+    where slug = 'terras-de-sao-jose-itu' and name = 'Terras de São José I e II'`;
+
+  const devRows = await sql`select id::text as id, slug from public.developments`;
+  const devIds = new Set(devRows.map((d) => String(d.id)));
+  const devSlugs = new Set(devRows.map((d) => String(d.slug)));
+  const missing = INITIAL_DEVELOPMENTS.filter(
+    (dev) => !devIds.has(toUuid(dev.id)) && !devSlugs.has(dev.slug)
+  );
+  for (const dev of missing) {
+    const regionId = dev.regionId ? regionDbId.get(dev.regionId) ?? dev.regionId : dev.regionId;
+    await upsertDevelopmentDb(sql, { ...dev, regionId });
+  }
+  if (missing.length > 0) {
+    console.info(`[catalogo] ${missing.length} loteamentos do catálogo inseridos no banco`);
   }
 }
 

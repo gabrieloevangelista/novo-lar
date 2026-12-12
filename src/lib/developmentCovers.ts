@@ -15,6 +15,21 @@ export type DevelopmentCover = {
 };
 
 export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
+  "alphaville-indaiatuba": {
+    url: "https://alphaville.com.br/wp-content/uploads/2025/10/24-Alphaville-Indaiatuba-Fotomontagem-2-R01-3.jpg",
+    source: "https://alphaville.com.br/produto/alphaville-indaiatuba/",
+    aerial: true,
+  },
+  "alphaville-casas-dom-pedro-0": {
+    url: "https://alphaville.com.br/wp-content/uploads/2024/09/DJI_2238-HDR.jpg",
+    source: "https://alphaville.com.br/produto/casas-alphaville-dom-pedro-0/",
+    aerial: true,
+  },
+  "alphaville-terras-alpha-ribeirao-preto": {
+    url: "https://alphaville.com.br/wp-content/uploads/2024/09/Alphaville_Ribeirao_Preto_Fotomontagem_HR.jpg",
+    source: "https://alphaville.com.br/produto/terras-alpha-ribeirao-preto/",
+    aerial: true,
+  },
   "alphaville-campinas": {
     url: "https://alphaville.com.br/wp-content/uploads/2025/01/IMA-ALPHAVILLE_CAMPINAS-VIA_PRIMARIA_FUNDO-ALTA.jpg",
     source: "https://alphaville.com.br/produto/lotes-comerciais-parque-alphaville-campinas/",
