@@ -970,6 +970,8 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
     active: Boolean(r.active),
   }));
 
+  // Antes de montar a lista, para a resposta já sair com a capa gravada (inclusive as trocadas)
+  await persistMissingCovers(sql, devRows);
   const developments: Development[] = devRows.map((d) => ({
     id: String(d.id),
     slug: String(d.slug),
@@ -1023,7 +1025,6 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
     lastCommercialUpdate: iso(d.last_commercial_update),
   }));
 
-  await persistMissingCovers(sql, devRows);
 
   const lots: Lot[] = lotRows.map((l) => ({
     id: String(l.id),
