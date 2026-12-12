@@ -222,3 +222,14 @@
 .dual-range-thumb::-moz-range-thumb:hover {
   transform: scale(1.12);
 }
+
+/* Tab bar mobile estilo aplicativo: altura reservada para elementos fixos no rodapé */
+:root {
+  --tabbar-offset: 0px;
+}
+
+@media (max-width: 1023.98px) {
+  body.has-tabbar {
+    --tabbar-offset: calc(4rem + env(safe-area-inset-bottom));
+  }
+}

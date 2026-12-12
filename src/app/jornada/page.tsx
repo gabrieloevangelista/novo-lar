@@ -150,7 +150,7 @@ export default function JornadaPage() {
   return (
     <div className="relative flex min-h-[100dvh] flex-col bg-[#f7f9fa] text-[var(--ink-primary)]">
       {/* Barra superior minimalista estilo Typeform */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Link
@@ -249,7 +249,7 @@ export default function JornadaPage() {
           type="button"
           onClick={() => goToStep(clampedStep - 1)}
           aria-label="Voltar para a etapa anterior"
-          className="fixed bottom-4 left-4 z-30 inline-flex h-11 items-center gap-1.5 rounded-full border border-[#182932]/15 bg-white/95 pr-4 pl-3 text-xs font-semibold text-[#182932] shadow-md backdrop-blur transition-colors active:bg-[#f1f5f7] sm:hidden"
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-30 inline-flex h-11 items-center gap-1.5 rounded-full border border-[#182932]/15 bg-white/95 pr-4 pl-3 text-xs font-semibold text-[#182932] shadow-md backdrop-blur transition-colors active:bg-[#f1f5f7] sm:hidden"
         >
           <ArrowLeft size={16} weight="bold" aria-hidden="true" />
           <span>Voltar</span>
@@ -273,7 +273,7 @@ export default function JornadaPage() {
 
       {/* Dock flutuante inferior estilo Typeform (↑ / ↓) */}
       {hydrated && (
-        <div className="fixed right-4 bottom-4 z-30 flex items-center gap-2 sm:right-6 sm:bottom-6">
+        <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 sm:right-6 sm:bottom-6">
           <div className="hidden items-center gap-2 rounded-xl border border-[#dce6ea] bg-white/95 px-3 py-2 text-[11px] text-[var(--ink-muted)] shadow-sm backdrop-blur sm:flex">
             <span className="font-mono font-semibold text-[#182932]">
               {String(clampedStep).padStart(2, "0")}/12
