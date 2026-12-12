@@ -31,3 +31,13 @@ Acesse `http://localhost:3000`.
 - `/terrenos/[slug]` — Página individual do empreendimento, lotes individuais, favoritos e 3 ações de interesse
 - `/admin` — Painel Administrativo autenticado (Dashboard 15 KPIs, Gestão de Leads + Ficha Individual, Gestão de Terrenos/Lotes/Regiões, Interesses Imobiliários e Parceiros)
 - `/privacidade` — Política de Privacidade e LGPD
+
+## Servidor MCP (uso interno da equipe)
+
+Rota `POST /api/mcp` (Streamable HTTP, respostas em JSON). Ferramentas: `listar_empreendimentos`, `consultar_ficha`, `criar_ficha` e `atualizar_ficha`.
+
+- Fica desativada (503) até existir a variável `MCP_ACCESS_TOKEN` na Vercel, com 32 caracteres ou mais. Gere um valor aleatório e guarde só no painel da Vercel.
+- Toda chamada exige `Authorization: Bearer <MCP_ACCESS_TOKEN>`. Limites: 60 req/min por IP e 30 req/min por token.
+- Consultas, criações e alterações de fichas ficam registradas em `activity_logs` como "Integração MCP", sem dados pessoais no texto.
+- O documento do cliente sai mascarado. Nada de argumentos vai para o log de erros.
+- Para conectar no Claude: Configurações > Conectores > Adicionar conector personalizado, com a URL `https://<domínio>/api/mcp` e o cabeçalho `Authorization: Bearer <token>` (em clientes que pedem só a URL, use o Claude Code: `claude mcp add --transport http novo-lar https://<domínio>/api/mcp --header "Authorization: Bearer <token>"`).
