@@ -377,9 +377,11 @@ export async function seedDatabaseIfEmpty(sql: SqlClient) {
 // O catálogo inicial (seedData) cresceu depois que o banco de produção foi criado,
 // e seedDatabaseIfEmpty só roda com o banco vazio. Esta rotina insere no banco os
 // loteamentos (e regiões) do catálogo que ainda não existem lá, comparando por id e
-// por slug. Nunca altera nem apaga registros existentes. Uma vez por instância.
+// por slug. Não apaga registros; só desativa os da lista de retirados. Uma vez por instância.
 // Uma promessa por instância: requisições simultâneas esperam a mesma sincronização
 // em vez de seguir com o catálogo pela metade.
+const RETIRED_DEVELOPMENT_SLUGS = ["alphaville-residencial-7"];
+
 let catalogSync: Promise<void> | null = null;
 export function syncMissingCatalogDb(sql: SqlClient): Promise<void> {
   if (!catalogSync) {
@@ -416,6 +418,11 @@ async function runCatalogSync(sql: SqlClient) {
   // Renomeia o antigo só se ainda estiver com o nome conjunto (não mexe em edição do admin).
   await sql`update public.developments set name = 'Terras de São José I'
     where slug = 'terras-de-sao-jose-itu' and name = 'Terras de São José I e II'`;
+
+  // Loteamentos que não existem e saíram do catálogo: ficam inativos (fora do site),
+  // sem apagar o registro. Hoje só o Alphaville Residencial 7.
+  await sql`update public.developments set is_active = false
+    where slug = any(${RETIRED_DEVELOPMENT_SLUGS}) and is_active = true`;
 
   const devRows = await sql`select id::text as id, slug from public.developments`;
   const devIds = new Set(devRows.map((d) => String(d.id)));

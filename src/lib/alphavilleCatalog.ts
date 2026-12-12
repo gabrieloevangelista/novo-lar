@@ -25,7 +25,7 @@ export const ALPHAVILLE_SP_RESIDENTIALS: AlphavilleResidential[] = [
   { slug: "residencial-4", name: "Alphaville Residencial 4", city: BARUERI, highlight: "Alphaville Barueri" },
   { slug: "residencial-5", name: "Alphaville Residencial 5", city: BARUERI, highlight: "Alphaville Barueri" },
   { slug: "residencial-6", name: "Alphaville Residencial 6", city: BARUERI, highlight: "Alphaville Barueri" },
-  { slug: "residencial-7", name: "Alphaville Residencial 7", city: BARUERI, highlight: "Alphaville Barueri" },
+  // Não existe Alphaville Residencial 7: a numeração pula do 6 para o 8.
   { slug: "residencial-8", name: "Alphaville Residencial 8", city: BARUERI, highlight: "Alphaville Barueri" },
   { slug: "residencial-9", name: "Alphaville Residencial 9", city: BARUERI, highlight: "Alphaville Barueri" },
   { slug: "conde-1", name: "Alphaville Conde I", city: BARUERI, highlight: "Alphaville Barueri" },

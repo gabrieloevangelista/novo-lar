@@ -84,7 +84,7 @@ export default function DevelopmentDetailPage() {
     goToStep,
   } = usePlatform();
 
-  const dev = developments.find((d) => d.slug === slug);
+  const dev = developments.find((d) => d.slug === slug && d.isActive);
   const [selectedLotId, setSelectedLotId] = useState<string>("");
   const [interestSubmitted, setInterestSubmitted] = useState<{
     type: InterestType;
