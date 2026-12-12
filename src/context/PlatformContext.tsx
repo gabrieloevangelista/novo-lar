@@ -248,6 +248,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         if (parsed.journeys && parsed.journeys.length > 0) {
           const savedDevs = parsed.developments || [];
           const savedDevIds = new Set(savedDevs.map((d) => d.id));
+          // Dados salvos de uma visita anterior vêm do banco (id UUID), e o catálogo inicial usa
+          // ids "dev-…": compara também pelo slug para não mostrar cada loteamento duas vezes.
+          const savedDevSlugs = new Set(savedDevs.map((d) => d.slug));
           const savedRegs = parsed.regions || [];
           const seedRegIds = new Set(INITIAL_REGIONS.map((r) => r.id));
           const customRegs = savedRegs.filter(
@@ -257,7 +260,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
           const mergedDevs = [
             ...savedDevs.map((d) => {
-              const seedMatch = INITIAL_DEVELOPMENTS.find((s) => s.id === d.id);
+              const seedMatch = INITIAL_DEVELOPMENTS.find((s) => s.id === d.id || s.slug === d.slug);
               if (seedMatch) {
                 return {
                   ...d,
@@ -279,7 +282,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
               }
               return d;
             }),
-            ...INITIAL_DEVELOPMENTS.filter((s) => !savedDevIds.has(s.id)),
+            ...INITIAL_DEVELOPMENTS.filter((s) => !savedDevIds.has(s.id) && !savedDevSlugs.has(s.slug)),
           ];
 
           setState((prev) => ({
