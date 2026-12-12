@@ -402,7 +402,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     videoUrls: [],
     isFeaturedLaunch: false,
     isActive: true,
-    lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+    lastCommercialUpdate: "2026-12-12T12:00:00.000Z",
   },
   {
     id: "dev-reserva-central-parque-avare-2",
@@ -437,7 +437,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     videoUrls: [],
     isFeaturedLaunch: false,
     isActive: true,
-    lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+    lastCommercialUpdate: "2026-12-12T12:00:00.000Z",
   },
   {
     id: "dev-central-parque-avare-2",
@@ -472,7 +472,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     videoUrls: [],
     isFeaturedLaunch: false,
     isActive: true,
-    lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+    lastCommercialUpdate: "2026-12-12T12:00:00.000Z",
   },
   {
     id: "dev-novo-horizonte-linda-fanton-itatinga",
@@ -507,7 +507,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     videoUrls: [],
     isFeaturedLaunch: false,
     isActive: true,
-    lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+    lastCommercialUpdate: "2026-12-12T12:00:00.000Z",
   },
   {
     id: "dev-morada-dos-ipes-2-boituva",
@@ -542,7 +542,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     videoUrls: [],
     isFeaturedLaunch: false,
     isActive: true,
-    lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+    lastCommercialUpdate: "2026-12-12T12:00:00.000Z",
   },
   {
     id: "dev-swiss-park-vernate",
@@ -577,7 +577,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     videoUrls: [],
     isFeaturedLaunch: false,
     isActive: true,
-    lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+    lastCommercialUpdate: "2026-12-12T12:00:00.000Z",
   },
   {
     id: "dev-swiss-park-caieiras-zurich",
@@ -612,7 +612,7 @@ const BASE_DEVELOPMENTS: Development[] = [
     videoUrls: [],
     isFeaturedLaunch: false,
     isActive: true,
-    lastCommercialUpdate: REFERENCE_UPDATE_DATE,
+    lastCommercialUpdate: "2026-12-12T12:00:00.000Z",
   },
   {
     id: "dev-residencial-una",

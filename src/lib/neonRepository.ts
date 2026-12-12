@@ -423,6 +423,19 @@ async function runCatalogSync(sql: SqlClient) {
   await sql`update public.developments set is_active = false
     where slug = any(${[...RETIRED_DEVELOPMENT_SLUGS]}) and is_active = true`;
 
+  // Os 7 incluídos em 12/12/2026 entraram no banco (pelo preview) com a data de referência
+  // antiga; corrige só enquanto ainda estiverem com ela, sem mexer em edição do admin.
+  await sql`update public.developments set last_commercial_update = '2026-12-12T12:00:00.000Z'
+    where slug = any(${[
+      "reserva-dos-ramos-tatui",
+      "reserva-central-parque-avare-2",
+      "central-parque-avare-2",
+      "novo-horizonte-linda-fanton-itatinga",
+      "morada-dos-ipes-2-boituva",
+      "swiss-park-vernate",
+      "swiss-park-caieiras-zurich",
+    ]}) and last_commercial_update = '2026-11-26T12:00:00.000Z'`;
+
   const devRows = await sql`select id::text as id, slug from public.developments`;
   const devIds = new Set(devRows.map((d) => String(d.id)));
   const devSlugs = new Set(devRows.map((d) => String(d.slug)));
