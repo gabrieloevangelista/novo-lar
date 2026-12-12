@@ -1280,3 +1280,21 @@ export async function findJourneyIdByProtocolDb(sql: SqlClient, protocol: string
   `;
   return rows[0] ? String(rows[0].id) : null;
 }
+
+/** Datas das reuniões já gravadas de uma ficha (para aceitar só datas novas a partir de hoje). */
+export async function getAppointmentDatesDb(sql: SqlClient, journeyId: string): Promise<Map<string, string>> {
+  const rows = await sql`
+    select id, to_char(desired_date, 'YYYY-MM-DD') as desired_date
+    from public.appointments where journey_id = ${toUuid(journeyId)}::uuid
+  `;
+  return new Map(rows.map((r) => [String(r.id), String(r.desired_date)]));
+}
+
+/** Horários ocupados numa data, sem nenhum dado de quem marcou. */
+export async function getBookedTimesDb(sql: SqlClient, date: string): Promise<string[]> {
+  const rows = await sql`
+    select distinct desired_time from public.appointments
+    where desired_date = ${date}::date and status <> 'cancelado'
+  `;
+  return rows.map((r) => String(r.desired_time)).filter(Boolean);
+}

@@ -233,3 +233,40 @@
     --tabbar-offset: calc(4rem + env(safe-area-inset-bottom));
   }
 }
+
+/* Campo de data/hora nativo com o visual do formulário (sem estourar o card no iOS/Android) */
+.input-date {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background-color: #fff;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 3rem;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input-date::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 3rem;
+  line-height: 3rem;
+}
+
+.input-date::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.input-date:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(52, 179, 184, 0.18);
+}

@@ -190,7 +190,7 @@ export function Step06Schedule() {
                 },
               }));
             }}
-            className="block h-12 w-full max-w-full min-w-0 appearance-none rounded-lg border border-[var(--border-strong)] bg-white px-4 text-left text-sm text-[var(--ink-primary)] [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:leading-[3rem]"
+            className="input-date"
           />
         </div>
 

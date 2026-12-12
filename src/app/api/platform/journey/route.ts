@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSql, toUuid } from "@/lib/db";
-import { deleteJourneyDb, getJourneyIdentityDb, saveJourneyDb } from "@/lib/neonRepository";
+import {
+  deleteJourneyDb,
+  getAppointmentDatesDb,
+  getJourneyIdentityDb,
+  saveJourneyDb,
+} from "@/lib/neonRepository";
 import type { ClientJourneyRecord } from "@/types/platform";
 import { getAdminFromRequest } from "@/lib/adminAuth";
 import {
@@ -49,6 +54,21 @@ export async function POST(request: NextRequest) {
         { ok: false, error: "A data de início não pode ser anterior a hoje." },
         { status: 400 }
       );
+    }
+
+    // Reunião nova (ou com data alterada) só de hoje em diante
+    const pastAppointments = (journey.appointments || []).filter((a) =>
+      isPastIsoDate(a.desiredDate)
+    );
+    if (pastAppointments.length > 0 && !isAdmin) {
+      const stored = await getAppointmentDatesDb(sql, journey.id);
+      const invalid = pastAppointments.some((a) => stored.get(toUuid(a.id)) !== a.desiredDate);
+      if (invalid) {
+        return NextResponse.json(
+          { ok: false, error: "A data da reunião não pode ser anterior a hoje." },
+          { status: 400 }
+        );
+      }
     }
 
     await saveJourneyDb(sql, journey);
