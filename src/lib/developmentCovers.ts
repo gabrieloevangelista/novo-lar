@@ -230,6 +230,11 @@ export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
     source: "https://www.momentum.com.br/empreendimento/riviera-de-santa-cristina-v",
     aerial: false,
   },
+  "terras-de-sao-jose-ii-itu": {
+    url: "https://cdn.imoview.com.br/wimoveis/Condominios/3/condominio-terras-de-sao-jose-ii-itu-sp-13.jpg?1690560194",
+    source: "https://silvanacarvalho.com.br/empreendimento/3/condominio-terras-de-sao-jose-ii-%E2%80%93-itu/",
+    aerial: false,
+  },
   "terras-de-sao-jose-itu": {
     url: "https://cdn.imoview.com.br/wimoveis/Condominios/4/condominio-terras-de-sao-jose-i-itu-sp-12.jpg?1690557439",
     source: "https://silvanacarvalho.com.br/empreendimento/4/condominio-terras-de-sao-jose-i-%E2%80%93-itu/",
