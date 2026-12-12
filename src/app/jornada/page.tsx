@@ -332,7 +332,7 @@ export default function JornadaPage() {
               transition={{ duration: 0.3, ease: TYPEFORM_EASE }}
               className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-[#f7f9fa] shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-white px-5 py-4">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-white px-5 pb-4 pt-[calc(env(safe-area-inset-top)+1rem)]">
                 <div>
                   <p className="text-sm font-bold text-[#182932]">
                     Mapa da Jornada
@@ -350,7 +350,7 @@ export default function JornadaPage() {
                   <X size={18} weight="bold" />
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto p-4">
+              <div className="flex-1 overflow-y-auto p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
                 <JourneyMap
                   journey={activeJourney}
                   onSelectStep={(step) => {
