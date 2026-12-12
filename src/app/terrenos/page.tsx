@@ -279,12 +279,13 @@ function LoteamentoItem({
     return list;
   }, [dev.coverImageUrl, dev.slug, meta]);
 
-  const picked = pickUniqueOfficialCandidate(dev.id, officialCandidates, candidateIdx);
+  // A posse da foto é pelo slug: o id muda quando o catálogo inicial é trocado pelo do banco.
+  const picked = pickUniqueOfficialCandidate(dev.slug, officialCandidates, candidateIdx);
   const photoUrl = picked.url;
 
   const handleImageError = () => {
     if (photoUrl) {
-      if (claimedOfficialImages.get(photoUrl) === dev.id) {
+      if (claimedOfficialImages.get(photoUrl) === dev.slug) {
         claimedOfficialImages.delete(photoUrl);
       }
       setCandidateIdx(picked.nextIdx + 1);
