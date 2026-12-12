@@ -34,6 +34,7 @@ import {
   INITIAL_TECHNICAL_PARTNERS,
 } from "@/lib/seedData";
 import { toUuid } from "@/lib/db";
+import { getDevelopmentCover } from "@/lib/developmentCovers";
 
 type SqlClient = NeonQueryFunction<false, false>;
 
@@ -370,6 +371,46 @@ export async function seedDatabaseIfEmpty(sql: SqlClient) {
   }
   for (const tech of INITIAL_TECHNICAL_PARTNERS) {
     await upsertTechnicalPartnerDb(sql, tech);
+  }
+}
+
+// O catálogo inicial (seedData) cresceu depois que o banco de produção foi criado,
+// e seedDatabaseIfEmpty só roda com o banco vazio. Esta rotina insere no banco os
+// loteamentos (e regiões) do catálogo que ainda não existem lá, comparando por id e
+// por slug. Nunca altera nem apaga registros existentes. Uma vez por instância.
+let catalogSynced = false;
+export async function syncMissingCatalogDb(sql: SqlClient) {
+  if (catalogSynced) return;
+  catalogSynced = true;
+  try {
+    const regionRows = await sql`select id::text as id, slug from public.regions`;
+    const regionIds = new Set(regionRows.map((r) => String(r.id)));
+    const regionSlugs = new Set(regionRows.map((r) => String(r.slug)));
+    for (const reg of INITIAL_REGIONS) {
+      if (regionIds.has(toUuid(reg.id)) || regionSlugs.has(reg.slug)) continue;
+      await upsertRegionDb(sql, reg);
+    }
+
+    // Terras de São José I e II eram um registro só; agora são dois (I e II), como no Google Maps.
+    // Renomeia o antigo só se ainda estiver com o nome conjunto (não mexe em edição do admin).
+    await sql`update public.developments set name = 'Terras de São José I'
+      where slug = 'terras-de-sao-jose-itu' and name = 'Terras de São José I e II'`;
+
+    const devRows = await sql`select id::text as id, slug from public.developments`;
+    const devIds = new Set(devRows.map((d) => String(d.id)));
+    const devSlugs = new Set(devRows.map((d) => String(d.slug)));
+    const missing = INITIAL_DEVELOPMENTS.filter(
+      (dev) => !devIds.has(toUuid(dev.id)) && !devSlugs.has(dev.slug)
+    );
+    for (const dev of missing) {
+      await upsertDevelopmentDb(sql, dev);
+    }
+    if (missing.length > 0) {
+      console.info(`[catalogo] ${missing.length} loteamentos do catálogo inseridos no banco`);
+    }
+  } catch (err) {
+    catalogSynced = false;
+    console.error("[catalogo] falha ao sincronizar", err instanceof Error ? err.message : "erro");
   }
 }
 
@@ -809,8 +850,33 @@ export async function updatePurchaseInterestStatusDb(
   `;
 }
 
+// Grava no banco as capas escolhidas (lib/developmentCovers) para loteamentos que
+// ainda não têm capa. Só preenche campo vazio; uma vez por instância do servidor.
+let coversPersisted = false;
+async function persistMissingCovers(sql: SqlClient, devRows: Record<string, unknown>[]) {
+  if (coversPersisted) return;
+  coversPersisted = true;
+  const pending = devRows.filter((d) => !d.cover_image_url && getDevelopmentCover(String(d.slug)));
+  if (pending.length === 0) return;
+  try {
+    await Promise.all(
+      pending.map((d) => {
+        const cover = getDevelopmentCover(String(d.slug))!;
+        return sql`update public.developments
+          set cover_image_url = ${cover.url}
+          where id = ${d.id as string} and (cover_image_url is null or cover_image_url = '')`;
+      })
+    );
+    console.info(`[capas] ${pending.length} capas gravadas no banco`);
+  } catch (err) {
+    coversPersisted = false;
+    console.error("[capas] falha ao gravar capas", err instanceof Error ? err.message : "erro");
+  }
+}
+
 export async function loadPlatformSnapshot(sql: SqlClient) {
   await seedDatabaseIfEmpty(sql);
+  await syncMissingCatalogDb(sql);
 
   const [
     regionRows,
@@ -916,7 +982,9 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
       ? String(d.institutional_presentation_url)
       : undefined,
     masterplanUrl: d.masterplan_url ? String(d.masterplan_url) : undefined,
-    coverImageUrl: d.cover_image_url ? String(d.cover_image_url) : undefined,
+    coverImageUrl: d.cover_image_url
+      ? String(d.cover_image_url)
+      : getDevelopmentCover(String(d.slug))?.url,
     galleryImages: Array.isArray(d.gallery_images) ? d.gallery_images.map(String) : [],
     videoUrls: Array.isArray(d.video_urls) ? d.video_urls.map(String) : [],
     isFeaturedLaunch: Boolean(d.is_featured_launch),
@@ -927,6 +995,8 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
     isActive: Boolean(d.is_active),
     lastCommercialUpdate: iso(d.last_commercial_update),
   }));
+
+  await persistMissingCovers(sql, devRows);
 
   const lots: Lot[] = lotRows.map((l) => ({
     id: String(l.id),
