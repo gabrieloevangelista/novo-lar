@@ -429,6 +429,17 @@ export async function GET(req: NextRequest) {
           }>;
         };
         const place = data.places?.[0];
+        // Diagnóstico temporário: quantas fotos o Google devolveu (sem dados pessoais nem chave)
+        console.info(
+          "[Places diag]",
+          JSON.stringify({
+            dev: name,
+            places: data.places?.length ?? 0,
+            photosFirst: place?.photos?.length ?? 0,
+            photosTop3: (data.places || []).slice(0, 3).map((p) => p.photos?.length ?? 0),
+            keys: place ? Object.keys(place) : [],
+          })
+        );
         if (place) {
           if (typeof place.rating === "number") googleRating = place.rating;
           if (typeof place.userRatingCount === "number") {
