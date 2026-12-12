@@ -802,7 +802,8 @@ function LoteamentosContent() {
       // Metragem (verifica sobreposição de faixa do loteamento com o filtro)
       if (minArea > 0 || maxArea < Infinity) {
         const devMin = dev.minLotAreaM2;
-        const devMax = dev.maxLotAreaM2 ?? devMin;
+        // Sem metragem máxima, o card mostra "A partir de": a faixa fica aberta para cima.
+        const devMax = dev.maxLotAreaM2 ?? (devMin === null ? null : Infinity);
         if (devMin === null || devMax === null) return false;
         if (devMax < minArea || devMin > maxArea) return false;
       }
