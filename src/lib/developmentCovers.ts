@@ -186,6 +186,11 @@ export const DEVELOPMENT_COVERS: Record<string, DevelopmentCover> = {
     source: "https://alphaville.com.br/produto/casas-alphaville-dom-pedro-0/",
     aerial: true,
   },
+  "alphaville-ribeirao-preto": {
+    url: "https://www.alphavillerp.com.br/images/home/Alphaville-aerea.jpeg",
+    source: "https://www.alphavillerp.com.br/",
+    aerial: true,
+  },
   "alphaville-terras-alpha-ribeirao-preto": {
     url: "https://alphaville.com.br/wp-content/uploads/2024/09/Alphaville_Ribeirao_Preto_Fotomontagem_HR.jpg",
     source: "https://alphaville.com.br/produto/terras-alpha-ribeirao-preto/",
