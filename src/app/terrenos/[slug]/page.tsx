@@ -26,6 +26,7 @@ import {
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
 import { usePlatform } from "@/context/PlatformContext";
+import { getDevelopmentCover } from "@/lib/developmentCovers";
 import {
   COMMERCIAL_STATUS_LABELS,
   DEVELOPMENT_TYPE_LABELS,
@@ -149,7 +150,7 @@ export default function DevelopmentDetailPage() {
       if (!list.includes(url)) list.push(url);
     };
 
-    pushUnique(dev.coverImageUrl);
+    pushUnique(dev.coverImageUrl || getDevelopmentCover(dev.slug)?.url);
     for (const img of dev.galleryImages) {
       pushUnique(img);
     }
