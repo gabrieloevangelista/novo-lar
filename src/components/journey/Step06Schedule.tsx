@@ -151,7 +151,7 @@ export function Step06Schedule() {
 
       {/* Data de início e flexibilidade */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="start-date"
             className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)]"
@@ -178,7 +178,7 @@ export function Step06Schedule() {
                 },
               }));
             }}
-            className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-4 py-3 text-sm"
+            className="block h-12 w-full max-w-full min-w-0 appearance-none rounded-lg border border-[var(--border-strong)] bg-white px-4 text-left text-sm text-[var(--ink-primary)] [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:leading-[3rem]"
           />
         </div>
 
