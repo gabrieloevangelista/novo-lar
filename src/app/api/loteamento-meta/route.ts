@@ -386,11 +386,15 @@ export async function GET(req: NextRequest) {
   )}`;
   let googleMapsUrl = fallbackMapsUrl;
 
-  // 1. Prioridade máxima: fotos reais do Google Maps / Google Places API
+  // 1. Google Places: EM STAND-BY. A conta de faturamento do projeto Google está
+  // inativa, então o Places não devolve fotos. O código abaixo fica preservado;
+  // para retomar, troque PLACES_ENABLED para true. Enquanto isso, as capas vêm de
+  // lib/developmentCovers (fotos buscadas na internet, com a fonte registrada).
+  const PLACES_ENABLED = false;
   const apiKey =
     process.env.GOOGLE_PLACES_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_PLACES_API_KEY;
 
-  if (apiKey && name) {
+  if (PLACES_ENABLED && apiKey && name) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 5000);
@@ -429,17 +433,6 @@ export async function GET(req: NextRequest) {
           }>;
         };
         const place = data.places?.[0];
-        // Diagnóstico temporário: quantas fotos o Google devolveu (sem dados pessoais nem chave)
-        console.info(
-          "[Places diag]",
-          JSON.stringify({
-            dev: name,
-            places: data.places?.length ?? 0,
-            photosFirst: place?.photos?.length ?? 0,
-            photosTop3: (data.places || []).slice(0, 3).map((p) => p.photos?.length ?? 0),
-            keys: place ? Object.keys(place) : [],
-          })
-        );
         if (place) {
           if (typeof place.rating === "number") googleRating = place.rating;
           if (typeof place.userRatingCount === "number") {
