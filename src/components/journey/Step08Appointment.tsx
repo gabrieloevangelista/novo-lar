@@ -1,6 +1,6 @@
 "use client";
 
-import { track } from "@/lib/analytics";
+import { journeyParams, track } from "@/lib/analytics";
 import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -120,7 +120,7 @@ export function Step08Appointment() {
       }),
       `Solicitou agendamento (${type}) para ${date} às ${time}`
     );
-    track("agendamento_marcado", { tipo_agendamento: type });
+    track("agendamento_marcado", { ...journeyParams(activeJourney), tipo_agendamento: type });
     setTime("");
     setNotes("");
   };

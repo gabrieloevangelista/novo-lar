@@ -1,6 +1,6 @@
 "use client";
 
-import { track } from "@/lib/analytics";
+import { journeyParams, track } from "@/lib/analytics";
 import React, { useEffect, useState } from "react";
 import { CheckCircle } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
@@ -77,7 +77,7 @@ export function FinancialGuidanceBooking({ onRequested }: { onRequested: () => v
       }),
       `Agendou orientação financeira para ${date} às ${time}`
     );
-    track("agendamento_marcado", { tipo_agendamento: "orientacao_financeira" });
+    track("agendamento_marcado", { ...journeyParams(activeJourney), tipo_agendamento: "orientacao_financeira" });
     onRequested();
   };
 

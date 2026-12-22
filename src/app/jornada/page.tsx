@@ -23,6 +23,7 @@ import { Step08Appointment } from "@/components/journey/Step08Appointment";
 import { Step09Review } from "@/components/journey/Step09Review";
 import { Steps10To13Status } from "@/components/journey/Steps10To13Status";
 import { usePlatform } from "@/context/PlatformContext";
+import { journeyParams, track } from "@/lib/analytics";
 import { computeJourneyProgress } from "@/lib/journeyEngine";
 import { JOURNEY_STEPS_META } from "@/types/platform";
 
@@ -35,6 +36,14 @@ export default function JornadaPage() {
 
   const prevStepRef = useRef(activeJourney.currentStep);
   const [direction, setDirection] = useState<1 | -1>(1);
+
+  // Início do funil: uma vez por visita, só para quem ainda não se identificou
+  const startTracked = useRef(false);
+  useEffect(() => {
+    if (!hydrated || startTracked.current) return;
+    startTracked.current = true;
+    if (!activeJourney.client.fullName) track("jornada_iniciada", journeyParams(activeJourney));
+  }, [hydrated, activeJourney]);
 
   useEffect(() => {
     if (activeJourney.currentStep !== prevStepRef.current) {

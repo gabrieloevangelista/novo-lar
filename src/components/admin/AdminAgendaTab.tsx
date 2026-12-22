@@ -124,7 +124,14 @@ export function AdminAgendaTab() {
     setHover("");
   };
 
-  const pickDay = (date: string) => {
+  const pickDay = (date: string, shift: boolean) => {
+    // Shift + clique seleciona do dia anterior até este, como numa planilha
+    if (shift) {
+      setRangeStart((blocking && rangeStart) || selected);
+      setRangeEnd(date);
+      setBlocking(true);
+      return;
+    }
     if (!blocking) return setSelected(date);
     if (!rangeStart || rangeEnd) {
       setRangeStart(date);
@@ -182,7 +189,7 @@ export function AdminAgendaTab() {
             {blocking && (
               <p role="status" className="text-xs text-[var(--ink-secondary)]">
                 {!rangeStart
-                  ? "Clique no primeiro dia."
+                  ? "Clique no primeiro dia. Com Shift, o último seleciona o período."
                   : !rangeEnd
                     ? "Agora clique no último dia."
                     : `${formatDateBR(from)} a ${formatDateBR(to)}: ${range.length} dia(s)`}
@@ -204,7 +211,7 @@ export function AdminAgendaTab() {
               )}
             </div>
           )}
-          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
+          <div className="mt-4 grid select-none grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
             {WEEKDAYS.map((d) => (
               <span key={d}>{d}</span>
             ))}
@@ -224,7 +231,7 @@ export function AdminAgendaTab() {
                   type="button"
                   aria-pressed={isSelected}
                   aria-label={`${formatDateBR(date)}: ${count} agendamento(s)${closed ? ", sem atendimento" : ""}`}
-                  onClick={() => pickDay(date)}
+                  onClick={(e) => pickDay(date, e.shiftKey)}
                   onMouseEnter={() => blocking && rangeStart && !rangeEnd && setHover(date)}
                   className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-lg border text-xs font-semibold ${
                     isSelected

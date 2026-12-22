@@ -23,7 +23,7 @@ import {
   INITIAL_TECHNICAL_PARTNERS,
 } from "@/lib/seedData";
 import { createEmptyJourney, generateProtocol } from "@/lib/journeyEngine";
-import { track } from "@/lib/analytics";
+import { journeyParams, track } from "@/lib/analytics";
 import { dedupeJourneys, sameLead } from "@/lib/leads";
 import { RETIRED_DEVELOPMENT_SLUGS } from "@/lib/alphavilleCatalog";
 
@@ -442,8 +442,8 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     const clamped = Math.max(1, Math.min(12, stepNumber));
     const from = activeJourney.currentStep;
     if (clamped > from) {
-      track("etapa_concluida", { etapa: from, modalidade: activeJourney.financial.modality || undefined });
-      if (from === 1) track("generate_lead");
+      track("etapa_concluida", journeyParams(activeJourney, from));
+      if (from === 1) track("generate_lead", journeyParams(activeJourney, from));
     }
     updateActiveJourney((prev) => ({ ...prev, currentStep: clamped }));
   };
@@ -452,11 +452,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     const protocol = activeJourney.protocol || generateProtocol();
     const now = new Date().toISOString();
     if (!activeJourney.submittedAt) {
-      track("ficha_enviada", {
-        modalidade: activeJourney.financial.modality || undefined,
-        orcamento_terreno: activeJourney.land.maxBudget || undefined,
-        currency: "BRL",
-      });
+      track("ficha_enviada", journeyParams(activeJourney, 9));
     }
     setState((prev) => ({
       ...prev,
@@ -676,6 +672,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     const now = new Date().toISOString();
 
     track("interesse_terreno", {
+      ...journeyParams(activeJourney),
       empreendimento: dev?.name,
       tipo_interesse: interestType,
       value: lot?.price ?? dev?.startingPrice ?? undefined,
