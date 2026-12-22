@@ -159,6 +159,15 @@ export default function PrivacidadePage() {
                   proteção de dados.
                 </li>
                 <li>
+                  <strong>Medição de audiência:</strong> ferramentas do Google (Tag Manager e
+                  Analytics), carregadas somente se o visitante aceitar os cookies de desempenho.
+                </li>
+                <li>
+                  <strong>Assistentes de conversa:</strong> quando o usuário conecta a própria conta
+                  ao Claude ou ao ChatGPT, o que ele escreve também é tratado pela empresa do
+                  assistente escolhido.
+                </li>
+                <li>
                   <strong>Autoridades competentes:</strong> mediante obrigação legal, regulatória
                   ou determinação judicial.
                 </li>

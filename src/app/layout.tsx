@@ -5,6 +5,7 @@ import { PlatformProvider } from "@/context/PlatformContext";
 import { BrandPreloader } from "@/components/BrandPreloader";
 import { LgpdConsentBanner } from "@/components/LgpdConsentBanner";
 import { MobileTabBar } from "@/components/MobileTabBar";
+import { TagManager } from "@/components/TagManager";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -60,6 +61,7 @@ export default function RootLayout({
           {children}
           <MobileTabBar />
           <LgpdConsentBanner />
+          <TagManager />
         </PlatformProvider>
       </body>
     </html>

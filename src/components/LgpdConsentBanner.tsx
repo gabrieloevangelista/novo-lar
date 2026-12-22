@@ -47,6 +47,7 @@ export function LgpdConsentBanner() {
     } catch {
       // Ignora erro de quota
     }
+    window.dispatchEvent(new Event("novolar:consent"));
     setVisible(false);
   };
 

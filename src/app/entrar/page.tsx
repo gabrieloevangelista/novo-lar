@@ -279,6 +279,13 @@ function EntrarContent() {
                 </Link>
 
                 <Link
+                  href="/conta/conectar"
+                  className="flex h-10 w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-[#182932] transition hover:border-[#182932]/40 hover:bg-slate-50"
+                >
+                  Conectar Claude ou ChatGPT
+                </Link>
+
+                <Link
                   href="/terrenos"
                   className="flex h-10 w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-[#182932] transition hover:border-[#182932]/40 hover:bg-slate-50"
                 >

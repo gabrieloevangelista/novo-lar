@@ -451,9 +451,65 @@ async function runCatalogSync(sql: SqlClient) {
   }
 }
 
+/**
+ * Respostas que não têm coluna própria nas tabelas originais. Ficam numa tabela à parte
+ * (criada na primeira utilização, sem alterar as existentes). Se ela falhar, o restante segue.
+ */
+let extrasReady = false;
+
+async function ensureExtrasSchema(sql: SqlClient) {
+  if (extrasReady) return;
+  await sql`
+    create table if not exists public.journey_extras (
+      journey_id uuid primary key references public.journeys(id) on delete cascade,
+      data jsonb not null,
+      updated_at timestamptz not null default now()
+    )
+  `;
+  extrasReady = true;
+}
+
+async function saveJourneyExtras(sql: SqlClient, journeyUuid: string, journey: ClientJourneyRecord) {
+  const data = {
+    profession: journey.client.profession || "",
+    familyIncome: journey.client.familyIncome || "",
+    hasProject: journey.projects.hasProject,
+    downPaymentPercentage: journey.downPayment.percentage ?? null,
+  };
+  try {
+    await ensureExtrasSchema(sql);
+    await sql`
+      insert into public.journey_extras (journey_id, data, updated_at)
+      values (${journeyUuid}::uuid, ${JSON.stringify(data)}::jsonb, now())
+      on conflict (journey_id) do update set data = excluded.data, updated_at = now()
+    `;
+  } catch (error) {
+    console.error("[Neon journey extras]", error instanceof Error ? error.message : "erro");
+  }
+}
+
+async function loadJourneyExtras(sql: SqlClient) {
+  try {
+    await ensureExtrasSchema(sql);
+    const rows = await sql`select journey_id, data from public.journey_extras`;
+    return new Map(rows.map((r) => [String(r.journey_id), r.data as Record<string, unknown>]));
+  } catch (error) {
+    console.error("[Neon journey extras]", error instanceof Error ? error.message : "erro");
+    return new Map<string, Record<string, unknown>>();
+  }
+}
+
+/** Uma ficha recarregada do banco mantém o mesmo cliente já ligado a ela. */
+async function getClientIdDb(sql: SqlClient, journeyId: string): Promise<string> {
+  const rows = await sql`
+    select client_id from public.journeys where id = ${toUuid(journeyId)}::uuid limit 1
+  `;
+  return rows[0]?.client_id ? String(rows[0].client_id) : toUuid(`client:${journeyId}`);
+}
+
 export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord) {
   const journeyUuid = toUuid(journey.id);
-  const clientUuid = toUuid(`client:${journey.id}`);
+  const clientUuid = await getClientIdDb(sql, journey.id);
 
   const purpose =
     journey.client.constructionPurpose === "morar" ||
@@ -505,6 +561,8 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
       commercial_status = excluded.commercial_status,
       submitted_at = excluded.submitted_at
   `;
+
+  await saveJourneyExtras(sql, journeyUuid, journey);
 
   if (journey.financial.modality) {
     const requestedConsultants = (journey.financial.requestedConsultantIds || []).map((id) =>
@@ -924,6 +982,8 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
   await seedDatabaseIfEmpty(sql);
   await syncMissingCatalogDb(sql);
 
+  const extras = await loadJourneyExtras(sql);
+
   const [
     regionRows,
     devRows,
@@ -1185,6 +1245,8 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
         createdAt: iso(l.created_at),
       }));
 
+    const extra = extras.get(jid);
+
     return {
       id: jid,
       protocol: j.protocol ? String(j.protocol) : null,
@@ -1197,6 +1259,8 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
         email: String(j.email || ""),
         whatsapp: String(j.whatsapp || ""),
         document: String(j.document || ""),
+        profession: String(extra?.profession || ""),
+        familyIncome: String(extra?.familyIncome || ""),
         constructionPurpose:
           j.construction_purpose === "morar" || j.construction_purpose === "investir"
             ? j.construction_purpose
@@ -1259,7 +1323,12 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
         favoriteDevelopmentIds: [],
       },
       projects: {
-        hasProject: proj ? Boolean(proj.has_project) : null,
+        hasProject:
+          extra && "hasProject" in extra
+            ? (extra.hasProject as boolean | null)
+            : proj
+              ? Boolean(proj.has_project)
+              : null,
         files,
         requestedTechnicalPartnerIds:
           proj && Array.isArray(proj.requested_partner_ids)
@@ -1273,6 +1342,7 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
                 ? "cartao_credito"
                 : String(plan.down_payment_method)) as DownPaymentMethod)
             : null,
+        percentage: num(extra?.downPaymentPercentage),
         approximateAmount: plan ? num(plan.down_payment_amount) : null,
       },
       schedulePlan: {
@@ -1350,7 +1420,7 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
 
 export async function deleteJourneyDb(sql: SqlClient, journeyId: string) {
   const journeyUuid = toUuid(journeyId);
-  const clientUuid = toUuid(`client:${journeyId}`);
+  const clientUuid = await getClientIdDb(sql, journeyId);
   await sql`delete from public.purchase_interests where journey_id = ${journeyUuid}::uuid`;
   await sql`delete from public.journeys where id = ${journeyUuid}::uuid`;
   await sql`delete from public.clients where id = ${clientUuid}::uuid`;
