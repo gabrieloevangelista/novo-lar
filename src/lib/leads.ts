@@ -359,18 +359,24 @@ export interface ClientInterestGroup {
   items: GroupedInterestItem[];
 }
 
-function interestClientKey(item: PurchaseInterest): string {
-  const phone = digits(item.clientPhone);
-  if (phone.length >= 10) return `tel:${phone.slice(-11)}`;
-  const email = (item.clientEmail || "").trim().toLowerCase();
-  if (email.includes("@")) return `email:${email}`;
-  if (item.journeyId) return `journey:${item.journeyId}`;
-  return `name:${(item.clientName || "visitante").trim().toLowerCase()}`;
-}
-
 /**
  * Agrupa interesses imobiliários por cliente e consolida cliques repetidos
  * no mesmo empreendimento/lote em uma única linha.
+ */
+/** Nome completo (duas palavras ou mais), sem acento nem caixa; nome solto não serve para unir. */
+function fullNameKey(name: string | undefined): string {
+  const clean = (name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  return clean.includes(" ") && clean !== "visitante da jornada" ? `nome:${clean}` : "";
+}
+
+/**
+ * Junta num só cadastro os interesses que repetem ficha, e-mail, telefone ou nome completo,
+ * inclusive em cadeia (A e B pelo e-mail, B e C pelo nome).
  */
 export function groupInterestsByClient(
   interests: PurchaseInterest[]
@@ -379,61 +385,53 @@ export function groupInterestsByClient(
     b.createdAt.localeCompare(a.createdAt)
   );
 
-  const clientMap = new Map<
-    string,
-    {
-      clientName: string;
-      clientPhone: string;
-      clientEmail: string;
-      latestAt: string;
-      totalClicks: number;
-      byDev: Map<string, GroupedInterestItem>;
+  const parent = sorted.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const owner = new Map<string, number>();
+  sorted.forEach((item, i) => {
+    const keys = leadKeys({ email: item.clientEmail, whatsapp: item.clientPhone });
+    keys.push(fullNameKey(item.clientName), item.journeyId ? `ficha:${item.journeyId}` : "");
+    for (const key of keys.filter(Boolean)) {
+      const other = owner.get(key);
+      if (other === undefined) owner.set(key, i);
+      else parent[find(i)] = find(other);
     }
-  >();
+  });
 
-  for (const item of sorted) {
-    const key = interestClientKey(item);
-    let group = clientMap.get(key);
-    if (!group) {
-      group = {
-        clientName: item.clientName || "Visitante da Jornada",
-        clientPhone: item.clientPhone || "",
-        clientEmail: item.clientEmail || "",
-        latestAt: item.createdAt,
-        totalClicks: 0,
-        byDev: new Map(),
+  const members = new Map<number, PurchaseInterest[]>();
+  sorted.forEach((item, i) => {
+    const root = find(i);
+    members.set(root, [...(members.get(root) ?? []), item]);
+  });
+
+  // Os itens seguem do mais novo para o mais antigo: o primeiro valor preenchido é o atual
+  return [...members.values()]
+    .map((items) => {
+      const unique = (values: string[], key: (v: string) => string) => [
+        ...new Map(values.filter(Boolean).reverse().map((v) => [key(v), v])).values(),
+      ].reverse();
+      const byDev = new Map<string, GroupedInterestItem>();
+      for (const item of items) {
+        const devKey = `${item.developmentId}::${item.lotId || "geral"}`;
+        const existing = byDev.get(devKey);
+        if (!existing) {
+          byDev.set(devKey, { primary: item, duplicateIds: [item.id], requestCount: 1 });
+        } else {
+          existing.duplicateIds.push(item.id);
+          existing.requestCount += 1;
+        }
+      }
+      return {
+        clientKey: items[items.length - 1].id,
+        clientName:
+          items.map((i) => i.clientName).find((n) => n && n !== "Visitante da Jornada") ||
+          "Visitante da Jornada",
+        clientPhone: unique(items.map((i) => i.clientPhone || ""), (v) => v.replace(/\D/g, "").slice(-11)).join(" / "),
+        clientEmail: unique(items.map((i) => i.clientEmail || ""), (v) => v.trim().toLowerCase()).join(" / "),
+        latestAt: items[0].createdAt,
+        totalClicks: items.length,
+        items: [...byDev.values()],
       };
-      clientMap.set(key, group);
-    }
-
-    if (!group.clientName || group.clientName === "Visitante da Jornada") {
-      group.clientName = item.clientName || group.clientName;
-    }
-    if (!group.clientPhone && item.clientPhone) group.clientPhone = item.clientPhone;
-    if (!group.clientEmail && item.clientEmail) group.clientEmail = item.clientEmail;
-    group.totalClicks += 1;
-
-    const devKey = `${item.developmentId}::${item.lotId || "geral"}`;
-    const existing = group.byDev.get(devKey);
-    if (!existing) {
-      group.byDev.set(devKey, {
-        primary: item,
-        duplicateIds: [item.id],
-        requestCount: 1,
-      });
-    } else {
-      existing.duplicateIds.push(item.id);
-      existing.requestCount += 1;
-    }
-  }
-
-  return Array.from(clientMap.entries()).map(([clientKey, g]) => ({
-    clientKey,
-    clientName: g.clientName,
-    clientPhone: g.clientPhone,
-    clientEmail: g.clientEmail,
-    latestAt: g.latestAt,
-    totalClicks: g.totalClicks,
-    items: Array.from(g.byDev.values()),
-  }));
+    })
+    .sort((a, b) => b.latestAt.localeCompare(a.latestAt));
 }
