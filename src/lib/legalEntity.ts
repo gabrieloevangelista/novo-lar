@@ -44,6 +44,10 @@ export const RETENTION_PERIODS: { data: string; period: string }[] = [
       "Enquanto a ficha existir e por 5 anos após a exclusão, como prova do consentimento (Art. 8º, § 2º, LGPD).",
   },
   {
+    data: "Pedido de titular (exclusão, cópia ou correção de dados)",
+    period: "Por 5 anos, como comprovação de que o pedido foi atendido (Art. 16, I, LGPD).",
+  },
+  {
     data: "Registros de acesso à aplicação",
     period: "Por 6 meses (Art. 15 do Marco Civil da Internet).",
   },

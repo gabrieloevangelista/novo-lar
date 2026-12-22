@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     "Política de Privacidade e Proteção de Dados Pessoais da plataforma Novo Lar em conformidade com a LGPD (Lei nº 13.709/2018), resoluções da ANPD e Marco Civil da Internet.",
 };
 
-const LAST_UPDATED = "12 de dezembro de 2026";
+const LAST_UPDATED = "22 de dezembro de 2026";
 
 export default function PrivacidadePage() {
   return (
@@ -146,6 +146,11 @@ export default function PrivacidadePage() {
                 A <strong>Novo Lar nunca vende, aluga ou comercializa</strong> dados pessoais de
                 seus usuários. O compartilhamento ocorre exclusivamente nas hipóteses abaixo:
               </p>
+              <p>
+                <strong>Cotações:</strong> são feitas pela própria equipe da Novo Lar. Para pedir
+                preço a um fornecedor, informamos apenas o que descreve a obra, sem os seus dados de
+                identificação e contato.
+              </p>
               <ul className="list-disc space-y-1.5 pl-5">
                 <li>
                   <strong>Parceiros escolhidos pelo titular:</strong> arquitetos parceiros,
@@ -274,6 +279,12 @@ export default function PrivacidadePage() {
                 receber solicitações de titulares, dúvidas sobre privacidade, pedidos de exclusão
                 ou revogação de consentimento:
               </p>
+              <Link
+                href="/privacidade/solicitacao"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--surface-strong)] px-5 text-xs font-bold text-white"
+              >
+                Pedir exclusão ou consulta dos meus dados
+              </Link>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-4 text-xs">
                 <p className="font-semibold text-[var(--ink-primary)]">
                   Canal do Encarregado (DPO) | Novo Lar

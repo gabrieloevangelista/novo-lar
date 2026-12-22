@@ -15,6 +15,7 @@ import {
   Handshake,
   List,
   LockSimple,
+  ShieldCheck,
   SignOut,
   Users,
   UsersThree,
@@ -27,10 +28,11 @@ import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminLeadsTab } from "@/components/admin/AdminLeadsTab";
 import { AdminRealEstateTab } from "@/components/admin/AdminRealEstateTab";
 import { AdminPartnersTab } from "@/components/admin/AdminPartnersTab";
+import { AdminPrivacyTab } from "@/components/admin/AdminPrivacyTab";
 import { AdminInterestsTab } from "@/components/admin/AdminInterestsTab";
 import { groupInterestsByClient } from "@/lib/leads";
 
-type AdminTab = "dashboard" | "leads" | "agenda" | "imobiliario" | "interesses" | "parceiros";
+type AdminTab = "dashboard" | "leads" | "agenda" | "imobiliario" | "interesses" | "parceiros" | "privacidade";
 
 const SIDEBAR_STORAGE_KEY = "novo-lar:admin-sidebar-collapsed";
 
@@ -326,6 +328,12 @@ export function AdminPanelView() {
           icon: Handshake,
           badge: uniqueInterestClients,
         },
+        {
+          id: "privacidade",
+          label: "Pedidos LGPD",
+          subtitle: "Exclusão, cópia e correção de dados pedidas pelos titulares",
+          icon: ShieldCheck,
+        },
       ],
     },
     {
@@ -606,6 +614,7 @@ export function AdminPanelView() {
           {activeTab === "imobiliario" && <AdminRealEstateTab />}
           {activeTab === "interesses" && <AdminInterestsTab />}
           {activeTab === "parceiros" && <AdminPartnersTab />}
+          {activeTab === "privacidade" && <AdminPrivacyTab />}
         </main>
       </div>
     </div>
