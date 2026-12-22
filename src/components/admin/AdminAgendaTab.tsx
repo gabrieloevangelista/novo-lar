@@ -35,9 +35,11 @@ export function AdminAgendaTab() {
   const [newSlot, setNewSlot] = useState("");
   const [newBlocked, setNewBlocked] = useState("");
   const [status, setStatus] = useState<string | null>(null);
-  // Período para bloquear: clique simples marca o dia; Shift + clique vai dele até o outro
+  // Período para bloquear: clique simples marca o dia; Shift + clique vai dele até o outro.
+  // Sem teclado, o duplo clique marca o primeiro dia e o clique seguinte fecha o período.
   const [anchor, setAnchor] = useState(today);
   const [rangeEnd, setRangeEnd] = useState("");
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     fetchAgenda().then((data) => {
@@ -116,7 +118,11 @@ export function AdminAgendaTab() {
   );
 
   const pickDay = (date: string, shift: boolean) => {
-    if (shift) return setRangeEnd(date);
+    if (shift || (picking && date !== anchor)) {
+      setPicking(false);
+      return setRangeEnd(date);
+    }
+    setPicking(false);
     setRangeEnd("");
     setAnchor(date);
     setSelected(date);
@@ -157,7 +163,9 @@ export function AdminAgendaTab() {
           <p role="status" className="mt-3 text-xs text-[var(--ink-secondary)]">
             {rangeEnd
               ? `${formatDateBR(from)} a ${formatDateBR(to)}: ${range.length} dia(s)`
-              : "Para bloquear um período: clique no primeiro dia e, com Shift, no último."}
+              : picking
+                ? `Primeiro dia: ${formatDateBR(anchor)}. Agora clique no último.`
+                : "Para bloquear um período: Shift + clique, ou duplo clique no primeiro dia e clique no último."}
           </p>
           {rangeEnd && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -174,7 +182,7 @@ export function AdminAgendaTab() {
               )}
             </div>
           )}
-          <div className="mt-4 grid select-none grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
+          <div className="mt-4 grid touch-manipulation select-none grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
             {WEEKDAYS.map((d) => (
               <span key={d}>{d}</span>
             ))}
@@ -195,6 +203,11 @@ export function AdminAgendaTab() {
                   aria-pressed={isSelected}
                   aria-label={`${formatDateBR(date)}: ${count} agendamento(s)${closed ? ", sem atendimento" : ""}`}
                   onClick={(e) => pickDay(date, e.shiftKey)}
+                  onDoubleClick={() => {
+                    setAnchor(date);
+                    setRangeEnd("");
+                    setPicking(true);
+                  }}
                   className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-lg border text-xs font-semibold ${
                     isSelected
                       ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
