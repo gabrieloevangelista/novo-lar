@@ -71,7 +71,7 @@ export function AppFooter() {
           {/* Regiões prioritárias */}
           <div className="lg:col-span-3">
             <h2 className="text-xs font-semibold text-[var(--accent-cyan)]">
-              Loteamentos no interior de SP
+              Loteamentos
             </h2>
             <ul className="mt-3 space-y-2.5 text-sm">
               {REGION_LINKS.map((item) => (

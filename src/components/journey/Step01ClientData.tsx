@@ -13,13 +13,12 @@ import {
 import { usePlatform } from "@/context/PlatformContext";
 import { isFullName, isValidCpfCnpj, maskCpfCnpjBR } from "@/lib/integrations";
 import {
-  PHONE_COUNTRIES,
   composePhone,
   findCountry,
   isValidPhone,
   splitPhone,
 } from "@/lib/phoneCountries";
-import { CountryFlag } from "@/components/ui/CountryFlag";
+import { CountrySelect } from "@/components/ui/CountrySelect";
 import { findOpenJourneyForClient } from "@/lib/leads";
 
 const SUBSTEP_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -126,7 +125,20 @@ export function Step01ClientData() {
       : whatsapp;
 
   const handlePhoneNational = (value: string) => {
-    handleFieldChange("whatsapp", composePhone(phoneCountry, value));
+    // O preenchimento automático do navegador costuma trazer o número completo, com DDI
+    if (value.trim().startsWith("+")) {
+      const full = splitPhone(value);
+      if (full.national) {
+        setPhoneIso(full.country.iso);
+        handleFieldChange("whatsapp", composePhone(full.country, full.national));
+        return;
+      }
+    }
+    let digits = value.replace(/\D/g, "");
+    if (phoneCountry.iso === "BR" && digits.length >= 12 && digits.startsWith("55")) {
+      digits = digits.slice(2);
+    }
+    handleFieldChange("whatsapp", composePhone(phoneCountry, digits));
   };
 
   const handlePhoneCountry = (iso: string) => {
@@ -431,35 +443,14 @@ export function Step01ClientData() {
                 </div>
 
                 <div className="flex items-end gap-3">
-                  <div className="relative shrink-0">
-                    <span
-                      aria-hidden="true"
-                      className="flex min-h-[44px] items-center gap-1.5 border-b-2 border-[#c9d6dc] py-3 font-mono text-base font-medium text-[var(--ink-primary)] sm:text-lg"
-                    >
-                      <CountryFlag iso={phoneCountry.iso} className="h-4 w-6 shrink-0 rounded-[2px]" />
-                      <span>+{phoneCountry.dial}</span>
-                    </span>
-                    <select
-                      id="client-whatsapp-country"
-                      aria-label="País do telefone (DDI)"
-                      autoComplete="tel-country-code"
-                      value={phoneCountry.iso}
-                      onChange={(e) => handlePhoneCountry(e.target.value)}
-                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    >
-                      {PHONE_COUNTRIES.map((c) => (
-                        <option key={c.iso} value={c.iso}>
-                          {c.name} +{c.dial}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <CountrySelect value={phoneCountry.iso} onChange={handlePhoneCountry} />
                   <input
                     ref={inputRef}
                     id="client-whatsapp"
                     type="tel"
                     inputMode="tel"
-                    autoComplete="tel-national"
+                    autoComplete="tel"
+                    name="tel"
                     aria-label="WhatsApp com DDD"
                     value={phoneNational}
                     onChange={(e) => handlePhoneNational(e.target.value)}

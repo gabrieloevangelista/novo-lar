@@ -206,7 +206,7 @@ export function Step09Review() {
         <SummaryBlock title="07 e 08. Fotos e Agendamentos" step={7}>
           <p><strong>Fotos e vídeos:</strong> {activeJourney.landMedia.length} arquivo(s)</p>
           <p>
-            <strong>Agendamentos:</strong> {activeJourney.appointments.length} solicitação(ões)
+            <strong>Agendamentos:</strong> {activeJourney.appointments.filter((a) => a.status !== "cancelado").length} solicitação(ões)
           </p>
         </SummaryBlock>
       </div>

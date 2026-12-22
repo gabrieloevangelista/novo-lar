@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowSquareOut,
   Buildings,
+  CalendarBlank,
   CaretLeft,
   CaretRight,
   ChartBar,
@@ -21,6 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { BrandLogo, BrandMark } from "@/components/BrandLogo";
 import { usePlatform } from "@/context/PlatformContext";
+import { AdminAgendaTab } from "@/components/admin/AdminAgendaTab";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminLeadsTab } from "@/components/admin/AdminLeadsTab";
 import { AdminRealEstateTab } from "@/components/admin/AdminRealEstateTab";
@@ -28,7 +30,7 @@ import { AdminPartnersTab } from "@/components/admin/AdminPartnersTab";
 import { AdminInterestsTab } from "@/components/admin/AdminInterestsTab";
 import { groupInterestsByClient } from "@/lib/leads";
 
-type AdminTab = "dashboard" | "leads" | "imobiliario" | "interesses" | "parceiros";
+type AdminTab = "dashboard" | "leads" | "agenda" | "imobiliario" | "interesses" | "parceiros";
 
 const SIDEBAR_STORAGE_KEY = "novo-lar:admin-sidebar-collapsed";
 
@@ -278,6 +280,12 @@ export function AdminPanelView() {
           subtitle: "Clique em um cliente para abrir a ficha, avaliar etapas 11 e 12 e publicar propostas",
           icon: Users,
           badge: journeys.length,
+        },
+        {
+          id: "agenda",
+          label: "Agenda",
+          subtitle: "Agendamentos do mês, dias e horários disponíveis e datas bloqueadas",
+          icon: CalendarBlank,
         },
         {
           id: "interesses",
@@ -562,6 +570,7 @@ export function AdminPanelView() {
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {activeTab === "dashboard" && <AdminDashboardTab />}
           {activeTab === "leads" && <AdminLeadsTab />}
+          {activeTab === "agenda" && <AdminAgendaTab />}
           {activeTab === "imobiliario" && <AdminRealEstateTab />}
           {activeTab === "interesses" && <AdminInterestsTab />}
           {activeTab === "parceiros" && <AdminPartnersTab />}

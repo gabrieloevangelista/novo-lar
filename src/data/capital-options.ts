@@ -24,7 +24,7 @@ export const CAPITAL_TOP_NOTICE =
  * e pela regra exatos antes de publicar.
  */
 export const CAPITAL_COMMISSION_NOTICE =
-  "O novo-lar pode receber comissão de parceiros quando você contrata crédito por indicação. Isso não aumenta o que você paga.";
+  "O novo-lar pode receber comissão de parceiros quando você contrata crédito por indicação.";
 export const CAPITAL_COMMISSION_NOTICE_NEEDS_OWNER_CONFIRMATION = true;
 
 export const CAPITAL_PRIVACY_NOTE =

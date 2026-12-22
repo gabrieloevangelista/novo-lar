@@ -111,7 +111,7 @@ export function canAdvancePastStep7(j: ClientJourneyRecord): boolean {
 }
 
 export function isStep8Complete(j: ClientJourneyRecord): boolean {
-  return j.appointments.length > 0;
+  return j.appointments.some((a) => a.status !== "cancelado");
 }
 
 export function isStep9Complete(j: ClientJourneyRecord): boolean {

@@ -39,7 +39,7 @@ export const RESIDENTIAL_GROUPS: Array<{
   {
     id: "padrao",
     label: "Loteamentos Padrão",
-    description: "Bairros planejados e loteamentos populares no interior de São Paulo",
+    description: "Bairros planejados e loteamentos populares",
   },
   {
     id: "medio",
@@ -49,7 +49,7 @@ export const RESIDENTIAL_GROUPS: Array<{
   {
     id: "alto",
     label: "Alto Padrão",
-    description: "Condomínios consolidados de alto padrão no interior paulista",
+    description: "Condomínios consolidados de alto padrão",
   },
   {
     id: "altissimo",

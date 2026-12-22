@@ -13,6 +13,8 @@ import { usePlatform } from "@/context/PlatformContext";
 import { isPastIsoDate, todayInSaoPaulo } from "@/lib/dates";
 import { buildGoogleCalendarUrl, formatDateBR } from "@/lib/integrations";
 import type { AppointmentType } from "@/types/platform";
+import { DEFAULT_AGENDA, slotsForDate } from "@/lib/agenda";
+import { fetchAgenda } from "@/lib/agendaClient";
 
 const APPOINTMENT_TYPES: Array<{ id: AppointmentType; label: string; desc: string }> = [
   {
@@ -32,8 +34,6 @@ const APPOINTMENT_TYPES: Array<{ id: AppointmentType; label: string; desc: strin
   },
 ];
 
-const AVAILABLE_TIME_SLOTS = ["09:00", "10:30", "14:00", "15:30", "17:00"];
-
 export function Step08Appointment() {
   const { activeJourney, journeys, updateActiveJourney, goToStep } = usePlatform();
   const [type, setType] = useState<AppointmentType>("reuniao_online");
@@ -44,26 +44,24 @@ export function Step08Appointment() {
 
   const minDate = todayInSaoPaulo();
   const [remoteBooked, setRemoteBooked] = useState<string[]>([]);
+  const [agenda, setAgenda] = useState(DEFAULT_AGENDA);
+  const [saving, setSaving] = useState(false);
 
-  // Horários ocupados vêm do servidor (só os horários, sem dados de outros clientes)
+  // Dias, horários e ocupação vêm do servidor (sem dados de outros clientes)
   useEffect(() => {
-    if (!date) {
-      setRemoteBooked([]);
-      return;
-    }
     let active = true;
-    fetch(`/api/platform/appointments?date=${encodeURIComponent(date)}`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { times: [] }))
-      .then((data: { times?: string[] }) => {
-        if (active) setRemoteBooked(Array.isArray(data.times) ? data.times : []);
-      })
-      .catch(() => {
-        if (active) setRemoteBooked([]);
-      });
+    fetchAgenda(date).then((data) => {
+      if (!active) return;
+      setAgenda(data.settings);
+      setRemoteBooked(data.times);
+    });
     return () => {
       active = false;
     };
   }, [date]);
+
+  const availableSlots = date ? slotsForDate(agenda, date) : agenda.slots;
+  const activeAppointments = activeJourney.appointments.filter((a) => a.status !== "cancelado");
 
   const bookedTimesForDate = new Set<string>(remoteBooked);
   if (date) {
@@ -76,7 +74,7 @@ export function Step08Appointment() {
     });
   }
 
-  const handleAddAppointment = (e: React.FormEvent) => {
+  const handleAddAppointment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!date || !time) {
       setError("Escolha a data e um horário disponível.");
@@ -86,7 +84,19 @@ export function Step08Appointment() {
       setError("Escolha uma data a partir de hoje.");
       return;
     }
-    if (bookedTimesForDate.has(time)) {
+    // Confere de novo no momento do envio, para não marcar em cima de outra reserva
+    setSaving(true);
+    const fresh = await fetchAgenda(date);
+    setSaving(false);
+    setAgenda(fresh.settings);
+    setRemoteBooked(fresh.times);
+    if (!slotsForDate(fresh.settings, date).includes(time)) {
+      setTime("");
+      setError("Este horário não está mais disponível. Escolha outro.");
+      return;
+    }
+    if (bookedTimesForDate.has(time) || fresh.times.includes(time)) {
+      setTime("");
       setError("Este horário já foi reservado. Escolha outro horário disponível.");
       return;
     }
@@ -116,12 +126,15 @@ export function Step08Appointment() {
   const removeAppointment = (id: string) => {
     updateActiveJourney((prev) => ({
       ...prev,
-      appointments: prev.appointments.filter((a) => a.id !== id),
+      // Cancela em vez de apagar, para o horário voltar a ficar livre no banco
+      appointments: prev.appointments.map((a) =>
+        a.id === id ? { ...a, status: "cancelado" as const } : a
+      ),
     }));
   };
 
   const handleContinue = () => {
-    if (activeJourney.appointments.length === 0) {
+    if (activeAppointments.length === 0) {
       setError("Registre pelo menos uma solicitação de agendamento para continuar.");
       return;
     }
@@ -191,10 +204,10 @@ export function Step08Appointment() {
 
           <div>
             <span className="mb-1.5 block text-xs font-semibold">
-              Horários disponíveis *
+              Horários disponíveis (horário de Brasília) *
             </span>
             <div className="flex flex-wrap gap-2">
-              {AVAILABLE_TIME_SLOTS.map((slot) => {
+              {availableSlots.map((slot) => {
                 const booked = bookedTimesForDate.has(slot);
                 return (
                   <button
@@ -215,6 +228,11 @@ export function Step08Appointment() {
                 );
               })}
             </div>
+            {date && availableSlots.length === 0 && (
+              <p role="status" className="mt-1 text-xs text-[var(--ink-secondary)]">
+                Não há atendimento nesta data. Escolha outro dia.
+              </p>
+            )}
             {!date && (
               <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
                 Selecione uma data para liberar os horários.
@@ -239,6 +257,7 @@ export function Step08Appointment() {
 
         <button
           type="submit"
+          disabled={saving}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--ink-primary)] px-5 py-2.5 text-xs font-bold uppercase text-white hover:bg-black"
         >
           <Clock size={16} weight="bold" aria-hidden="true" />
@@ -247,12 +266,12 @@ export function Step08Appointment() {
       </form>
 
       {/* Lista de agendamentos registrados */}
-      {activeJourney.appointments.length > 0 && (
+      {activeAppointments.length > 0 && (
         <div className="space-y-2.5">
           <h2 className="text-sm font-bold text-[var(--ink-primary)]">
             Agendamentos registrados
           </h2>
-          {activeJourney.appointments.map((apt) => {
+          {activeAppointments.map((apt) => {
             const label =
               APPOINTMENT_TYPES.find((t) => t.id === apt.appointmentType)?.label ||
               apt.appointmentType;

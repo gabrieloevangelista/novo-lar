@@ -16,6 +16,8 @@ import {
 } from "@/lib/journeyOwnership";
 import { forbidden, guardMutation } from "@/lib/apiGuards";
 import { isPastIsoDate } from "@/lib/dates";
+import { slotsForDate } from "@/lib/agenda";
+import { getAgendaSettingsDb, isSlotTakenDb } from "@/lib/agendaDb";
 
 export async function POST(request: NextRequest) {
   const blocked = guardMutation(request, "journey-save");
@@ -71,8 +73,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    await saveJourneyDb(sql, journey);
-    const res = NextResponse.json({ ok: true });
+    // Sem conflito de horário: reunião nova ou remarcada precisa estar livre e dentro da agenda.
+    // A que não couber fica de fora, sem impedir o restante da ficha de ser salvo.
+    const rejectedAppointments: string[] = [];
+    const active = (journey.appointments || []).filter((a) => a.status !== "cancelado");
+    if (active.length > 0) {
+      const settings = await getAgendaSettingsDb(sql);
+      const stored = await getAppointmentDatesDb(sql, journey.id);
+      const seen = new Set<string>();
+      for (const appt of active) {
+        const key = `${appt.desiredDate} ${appt.desiredTime}`;
+        const isNew = stored.get(toUuid(appt.id)) !== appt.desiredDate;
+        const conflict =
+          seen.has(key) ||
+          (await isSlotTakenDb(sql, appt.desiredDate, appt.desiredTime, toUuid(appt.id))) ||
+          (isNew && !slotsForDate(settings, appt.desiredDate).includes(appt.desiredTime));
+        if (isNew && conflict) rejectedAppointments.push(appt.id);
+        else seen.add(key);
+      }
+    }
+
+    await saveJourneyDb(sql, {
+      ...journey,
+      appointments: (journey.appointments || []).filter(
+        (a) => !rejectedAppointments.includes(a.id)
+      ),
+    });
+    const res = NextResponse.json({ ok: true, rejectedAppointments });
     if (!isAdmin) attachOwnedJourney(res, request, journeyUuid);
     return res;
   } catch (error) {

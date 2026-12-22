@@ -49,7 +49,9 @@ export function AdminDashboardTab() {
     journeys.reduce(
       (acc, j) =>
         acc +
-        j.appointments.filter((a) => a.appointmentType === "visita_empreendimento").length,
+        j.appointments.filter(
+          (a) => a.appointmentType === "visita_empreendimento" && a.status !== "cancelado"
+        ).length,
       0
     );
   const projetosCompletos = journeys.filter((j) => {
