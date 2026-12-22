@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowSquareOut, MapTrifold } from "@phosphor-icons/react";
+import { ArrowSquareOut, ArrowsIn, ArrowsOut, MapTrifold, Minus, Plus } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
 
 // Contornos oficiais do IBGE, lidos direto do serviço público (sem arquivo no projeto)
@@ -73,22 +73,22 @@ function loadGeo() {
   return geoRequest;
 }
 
-function viewBoxFor(west: number, south: number, east: number, north: number) {
+function areaFor(west: number, south: number, east: number, north: number) {
   const [x0, y0] = project(west, north);
   const [x1, y1] = project(east, south);
-  // Proporção fixa 16:10, centralizada na área pedida
-  const w = Math.max(x1 - x0, (y1 - y0) * 1.6);
-  const h = w / 1.6;
-  return { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2, w, h };
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
 }
 
 const VIEWS = {
-  sp: viewBoxFor(-53.3, -25.4, -44.0, -19.7),
-  br: viewBoxFor(-74.2, -34.0, -34.5, 5.5),
+  sp: areaFor(-53.3, -25.4, -44.0, -19.7),
+  br: areaFor(-74.2, -34.0, -34.5, 5.5),
 };
 
-function streetTiles(view: { x: number; y: number; w: number; h: number }) {
-  const z = Math.min(12, Math.max(3, Math.round(Math.log2((900 * SCALE) / (256 * view.w)))));
+const MAX_ZOOM = 80;
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(1, z));
+
+function streetTiles(view: { x: number; y: number; w: number; h: number }, pixels: number) {
+  const z = Math.min(17, Math.max(3, Math.round(Math.log2((pixels * SCALE) / (256 * view.w)))));
   const size = SCALE / 2 ** z;
   const tiles: { key: string; url: string; x: number; y: number }[] = [];
   for (let tx = Math.floor(view.x / size); tx * size < view.x + view.w; tx++) {
@@ -118,7 +118,76 @@ export function DevelopmentsMap() {
     };
   }, []);
 
-  const view = VIEWS[focus];
+  const [camera, setCamera] = useState({ zoom: 1, cx: VIEWS.sp.cx, cy: VIEWS.sp.cy });
+  const [expanded, setExpanded] = useState(false);
+  const [size, setSize] = useState({ width: 500, height: 312 });
+  const boxRef = useRef<HTMLDivElement>(null);
+  const drag = useRef({ x: 0, y: 0, moved: false, active: false });
+
+  const base = VIEWS[focus];
+  const fit = Math.max(base.w, (base.h * size.width) / size.height);
+  const w = fit / camera.zoom;
+  const h = (w * size.height) / size.width;
+  const view = { x: camera.cx - w / 2, y: camera.cy - h / 2, w, h };
+  /** unidades do mapa por pixel da tela */
+  const unit = w / size.width;
+
+  const showArea = (next: keyof typeof VIEWS) => {
+    setFocus(next);
+    setCamera({ zoom: 1, cx: VIEWS[next].cx, cy: VIEWS[next].cy });
+  };
+
+  /** Aproxima ou afasta mantendo parado o ponto (px, py) da caixa; sem ponto, usa o centro */
+  const zoomBy = (factor: number, px = size.width / 2, py = size.height / 2) =>
+    setCamera((c) => {
+      const zoom = clampZoom(c.zoom * factor);
+      const before = fit / c.zoom / size.width;
+      const after = fit / zoom / size.width;
+      return {
+        zoom,
+        cx: c.cx + (px - size.width / 2) * (before - after),
+        cy: c.cy + (py - size.height / 2) * (before - after),
+      };
+    });
+
+  const ready = Boolean(geo);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width && height) setSize({ width, height });
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [ready]);
+
+  // Roda do mouse: em tela cheia aproxima direto; no painel pede Ctrl, para não prender a rolagem da página
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!expanded && !e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const rect = box.getBoundingClientRect();
+      zoomBy(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - rect.left, e.clientY - rect.top);
+    };
+    box.addEventListener("wheel", onWheel, { passive: false });
+    return () => box.removeEventListener("wheel", onWheel);
+  });
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [expanded]);
+
   const shapes = useMemo(
     () =>
       geo && {
@@ -150,7 +219,7 @@ export function DevelopmentsMap() {
     return { points, missing: geo ? missing : 0 };
   }, [developments, geo]);
 
-  const street = mode === "mapa" ? streetTiles(view) : null;
+  const street = mode === "mapa" ? streetTiles(view, size.width) : null;
   const max = points[0]?.list.length ?? 1;
   const current = points.find((p) => p.city === selected);
 
@@ -173,7 +242,13 @@ export function DevelopmentsMap() {
   );
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-white p-5">
+    <section
+      className={
+        expanded
+          ? "fixed inset-0 z-[200] flex flex-col overflow-hidden bg-white p-4"
+          : "rounded-2xl border border-[var(--border-subtle)] bg-white p-5"
+      }
+    >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <MapTrifold size={18} weight="duotone" className="text-[#182932]" aria-hidden="true" />
@@ -183,8 +258,16 @@ export function DevelopmentsMap() {
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {toggle(focus, setFocus, [["sp", "Interior de SP"], ["br", "Brasil"]], "Área do mapa")}
+          {toggle(focus, showArea, [["sp", "Interior de SP"], ["br", "Brasil"]], "Área do mapa")}
           {toggle(mode, setMode, [["vetor", "Vetor"], ["mapa", "Mapa"]], "Tipo de mapa")}
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
+          >
+            {expanded ? <ArrowsIn size={14} aria-hidden="true" /> : <ArrowsOut size={14} aria-hidden="true" />}
+            {expanded ? "Sair da tela cheia" : "Tela cheia"}
+          </button>
         </div>
       </div>
 
@@ -193,8 +276,38 @@ export function DevelopmentsMap() {
       ) : !shapes ? (
         <p role="status" className="text-xs text-[var(--ink-muted)]">Carregando o mapa...</p>
       ) : (
-        <div className="relative overflow-hidden rounded-xl bg-[var(--surface-canvas)]">
-          <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="block w-full" style={{ aspectRatio: "1.6" }}>
+        <div className={`grid gap-4 ${expanded ? "min-h-0 flex-1 grid-rows-[1fr_auto] lg:grid-cols-[1fr_18rem] lg:grid-rows-1" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
+        <div
+          ref={boxRef}
+          className={`relative min-w-0 overflow-hidden rounded-xl bg-[var(--surface-canvas)] ${expanded ? "min-h-0" : "h-72"}`}
+        >
+          <svg
+            viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+            className="absolute inset-0 h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+            onPointerDown={(e) => {
+              drag.current = { x: e.clientX, y: e.clientY, moved: false, active: true };
+            }}
+            onPointerMove={(e) => {
+              const d = drag.current;
+              if (!d.active) return;
+              const dx = e.clientX - d.x;
+              const dy = e.clientY - d.y;
+              if (!d.moved) {
+                if (Math.hypot(dx, dy) < 4) return;
+                d.moved = true;
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }
+              d.x = e.clientX;
+              d.y = e.clientY;
+              setCamera((c) => ({ ...c, cx: c.cx - dx * unit, cy: c.cy - dy * unit }));
+            }}
+            onPointerUp={() => (drag.current.active = false)}
+            onPointerCancel={() => (drag.current.active = false)}
+            onDoubleClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              zoomBy(2, e.clientX - rect.left, e.clientY - rect.top);
+            }}
+          >
             {street ? (
               street.tiles.map((t) => <image key={t.key} href={t.url} x={t.x} y={t.y} width={street.size} height={street.size} />)
             ) : (
@@ -215,7 +328,9 @@ export function DevelopmentsMap() {
               </g>
             )}
             {[...points].reverse().map(({ city, list, at }) => {
-              const r = view.w * (focus === "sp" ? 0.008 + 0.012 * Math.sqrt(list.length / max) : 0.004 + 0.004 * Math.sqrt(list.length / max));
+              // Tamanho fixo em pixels, qualquer que seja o zoom
+              const near = focus === "sp" || camera.zoom >= 3;
+              const r = unit * (near ? 6 + 7 * Math.sqrt(list.length / max) : 2.5 + 2.5 * Math.sqrt(list.length / max));
               const active = city === selected;
               return (
                 <g
@@ -223,7 +338,7 @@ export function DevelopmentsMap() {
                   role="button"
                   tabIndex={0}
                   aria-label={`${city}: ${list.length} empreendimento(s)`}
-                  onClick={() => setSelected(active ? "" : city)}
+                  onClick={() => !drag.current.moved && setSelected(active ? "" : city)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
@@ -234,7 +349,7 @@ export function DevelopmentsMap() {
                 >
                   <title>{`${city}: ${list.length}`}</title>
                   <circle cx={at[0]} cy={at[1]} r={r} fill={active ? "#34b3b8" : "#182932"} fillOpacity={0.88} stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-                  {focus === "sp" && list.length > 1 && (
+                  {near && list.length > 1 && (
                     <text x={at[0]} y={at[1]} dy="0.35em" textAnchor="middle" fill="#fff" fontSize={r * 0.95} fontWeight={700}>
                       {list.length}
                     </text>
@@ -243,15 +358,23 @@ export function DevelopmentsMap() {
               );
             })}
           </svg>
+          <div className="absolute top-2 right-2 flex flex-col overflow-hidden rounded-lg border border-[var(--border-strong)] bg-white shadow-sm">
+            <button type="button" aria-label="Aproximar" onClick={() => zoomBy(1.6)} disabled={camera.zoom >= MAX_ZOOM} className="grid h-8 w-8 place-items-center hover:bg-[var(--surface-subtle)] disabled:opacity-40">
+              <Plus size={14} weight="bold" aria-hidden="true" />
+            </button>
+            <button type="button" aria-label="Afastar" onClick={() => zoomBy(1 / 1.6)} disabled={camera.zoom <= 1} className="grid h-8 w-8 place-items-center border-t border-[var(--border-subtle)] hover:bg-[var(--surface-subtle)] disabled:opacity-40">
+              <Minus size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
           {street && (
             <span className="absolute right-1 bottom-1 rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-[var(--ink-muted)]">
               © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a>
             </span>
           )}
         </div>
-      )}
 
-      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+        <div className={`flex min-w-0 flex-col gap-3 ${expanded ? "max-h-56 min-h-0 lg:max-h-none" : "h-72"}`}>
+      <div className={`flex flex-wrap content-start gap-1.5 overflow-y-auto ${current ? "max-h-24 shrink-0" : "min-h-0 flex-1"}`}>
         {points.map((p) => (
           <button
             key={p.city}
@@ -268,7 +391,7 @@ export function DevelopmentsMap() {
       </div>
 
       {current && (
-        <ul className="mt-3 grid max-h-64 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid min-h-0 flex-1 content-start gap-1.5 overflow-y-auto">
           {current.list.map((dev) => (
             <li key={dev.id} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface-canvas)] px-3 py-2 text-xs">
               <Link href={`/terrenos/${dev.slug}`} className="truncate font-semibold text-[var(--ink-primary)] hover:underline">
@@ -286,6 +409,10 @@ export function DevelopmentsMap() {
             </li>
           ))}
         </ul>
+      )}
+      {!current && <p className="text-xs text-[var(--ink-muted)]">Clique em uma cidade para ver os empreendimentos.</p>}
+        </div>
+        </div>
       )}
       {missing > 0 && <p className="mt-2 text-[11px] text-[var(--ink-muted)]">{missing} sem cidade reconhecida no mapa.</p>}
     </section>
