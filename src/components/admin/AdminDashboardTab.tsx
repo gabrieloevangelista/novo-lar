@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { AdminAccessCard } from "@/components/admin/AdminAccessCard";
 import {
   Buildings,
   CheckCircle,
@@ -354,6 +355,8 @@ export function AdminDashboardTab() {
           )}
         </section>
       </div>
+
+      <AdminAccessCard />
     </div>
   );
 }

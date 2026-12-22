@@ -104,7 +104,7 @@ interface PlatformContextValue {
   }) => PurchaseInterest;
 
   // Admin auth
-  loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  loginAdmin: (email: string, password: string, code?: string) => Promise<{ ok: boolean; error?: string }>;
   logoutAdmin: () => void;
 
   // Admin journey management
@@ -723,7 +723,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     return record;
   };
 
-  const loginAdmin: PlatformContextValue["loginAdmin"] = async (email, password) => {
+  const loginAdmin: PlatformContextValue["loginAdmin"] = async (email, password, code) => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
       return { ok: false, error: "Informe e-mail e senha para acessar o painel." };
@@ -732,7 +732,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/admin/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail, password }),
+        body: JSON.stringify({ email: cleanEmail, password, code }),
       });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) {

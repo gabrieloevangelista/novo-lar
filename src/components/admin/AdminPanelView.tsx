@@ -48,9 +48,16 @@ export function AdminPanelView() {
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [email, setEmail] = useState(
-    process.env.NEXT_PUBLIC_ADMIN_DEFAULT_EMAIL || "admin@lardossonhos.com.br"
-  );
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [needsSetup, setNeedsSetup] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/admin/session", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data: { needsSetup?: boolean }) => setNeedsSetup(Boolean(data.needsSetup)))
+      .catch(() => undefined);
+  }, []);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -78,12 +85,13 @@ export function AdminPanelView() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await loginAdmin(email, password);
+    const res = await loginAdmin(email, password, needsSetup ? code : undefined);
     if (!res.ok) {
       setLoginError(res.error || "Falha na autenticação.");
       return;
     }
     setLoginError(null);
+    setNeedsSetup(false);
   };
 
   // Tela de Login Split-Screen (dividida: foto arquitetônica + logo à esquerda, formulário limpo à direita)
@@ -160,6 +168,26 @@ export function AdminPanelView() {
             </p>
 
             <form onSubmit={handleLogin} className="mt-8 space-y-5">
+              {needsSetup && (
+                <div>
+                  <p className="mb-3 rounded-lg bg-[#e6f7f8] px-3.5 py-2.5 text-xs text-[var(--ink-primary)]">
+                    Primeiro acesso: digite o código que você recebeu e escolha seu e-mail e senha
+                    (10 caracteres ou mais). Salve no navegador quando ele perguntar.
+                  </p>
+                  <label htmlFor="admin-code" className="mb-1.5 block text-xs font-semibold text-[var(--ink-primary)]">
+                    Código de primeiro acesso
+                  </label>
+                  <input
+                    id="admin-code"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-strong)] bg-white px-4 py-3 font-mono text-sm uppercase"
+                  />
+                </div>
+              )}
               <div>
                 <label
                   htmlFor="admin-email"
@@ -170,6 +198,8 @@ export function AdminPanelView() {
                 <input
                   id="admin-email"
                   type="email"
+                  name="username"
+                  autoComplete="username"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -188,6 +218,8 @@ export function AdminPanelView() {
                   <input
                     id="admin-pass"
                     type={showPassword ? "text" : "password"}
+                    name="password"
+                    autoComplete={needsSetup ? "new-password" : "current-password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -219,7 +251,7 @@ export function AdminPanelView() {
                 type="submit"
                 className="min-h-[48px] w-full rounded-xl bg-[#182932] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1f3743]"
               >
-                Entrar no Painel
+                {needsSetup ? "Criar acesso e entrar" : "Entrar no Painel"}
               </button>
             </form>
 
