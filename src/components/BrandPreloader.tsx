@@ -9,30 +9,21 @@ const ARCHITECTURAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function BrandPreloader() {
   const prefersReduced = useReducedMotion();
-  const [visible, setVisible] = useState(false);
+  // Já começa visível para vir pronto no HTML e cobrir a página desde o primeiro quadro.
+  // Visitas repetidas são escondidas antes da pintura pelo script do layout.
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (prefersReduced) return;
-
-    // Aberto como app instalado (tela inicial do celular): splash a cada abertura
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-
+    if (prefersReduced || document.documentElement.classList.contains("skip-preloader")) {
+      setVisible(false);
+      return;
+    }
     try {
-      if (!isStandalone && window.sessionStorage.getItem(PRELOADER_SESSION_KEY) === "1") {
-        return;
-      }
       window.sessionStorage.setItem(PRELOADER_SESSION_KEY, "1");
     } catch {
-      // Se sessionStorage estiver indisponível, exibe uma vez normalmente
+      // Sem sessionStorage, o splash aparece a cada abertura
     }
-
-    setVisible(true);
-    const timer = window.setTimeout(() => {
-      setVisible(false);
-    }, 1450);
-
+    const timer = window.setTimeout(() => setVisible(false), 1450);
     return () => window.clearTimeout(timer);
   }, [prefersReduced]);
 
@@ -41,6 +32,7 @@ export function BrandPreloader() {
       {visible && (
         <motion.div
           key="novo-lar-preloader"
+          id="brand-preloader"
           role="status"
           aria-label="Carregando Novo Lar"
           initial={{ opacity: 1 }}

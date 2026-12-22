@@ -270,3 +270,14 @@
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 3px rgba(52, 179, 184, 0.18);
 }
+
+/* Splash de abertura: escondido em visitas repetidas e para quem pede menos movimento */
+.skip-preloader #brand-preloader {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #brand-preloader {
+    display: none;
+  }
+}

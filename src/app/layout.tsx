@@ -45,6 +45,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// Roda antes da primeira pintura: esconde o splash para quem já o viu nesta sessão.
+// No app instalado (tela inicial do celular) ele aparece a cada abertura.
+const PRELOADER_SCRIPT = `try{if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)&&sessionStorage.getItem("novo-lar:preloader-seen")==="1")document.documentElement.classList.add("skip-preloader")}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -54,8 +58,13 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       className={`${plusJakartaSans.variable} ${ibmPlexMono.variable}`}
+      suppressHydrationWarning
     >
       <body className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--ink-primary)] antialiased">
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_SCRIPT }} />
+        <noscript>
+          <style>{`#brand-preloader{display:none}`}</style>
+        </noscript>
         <BrandPreloader />
         <PlatformProvider>
           {children}
