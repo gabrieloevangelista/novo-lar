@@ -186,6 +186,8 @@ export async function createClientAccount(input: {
       insert into public.client_sessions (token_hash, user_id, expires_at)
       values (${tokenHash}, ${row.id}::uuid, ${expiresAtIso}::timestamptz)
     `;
+    // Último acesso: é o que conta no prazo de guarda da conta
+    await sql`update public.client_users set updated_at = now() where id = ${row.id}::uuid`;
 
     return {
       ok: true,

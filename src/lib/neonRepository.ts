@@ -1,3 +1,4 @@
+import { keepConsentProof } from "@/lib/retention";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 import type {
   ActivityLog,
@@ -1460,6 +1461,7 @@ export async function loadPlatformSnapshot(sql: SqlClient) {
 export async function deleteJourneyDb(sql: SqlClient, journeyId: string) {
   const journeyUuid = toUuid(journeyId);
   const clientUuid = await getClientIdDb(sql, journeyId);
+  await keepConsentProof(sql, journeyUuid);
   await sql`delete from public.purchase_interests where journey_id = ${journeyUuid}::uuid`;
   await sql`delete from public.journeys where id = ${journeyUuid}::uuid`;
   await sql`delete from public.clients where id = ${clientUuid}::uuid`;
