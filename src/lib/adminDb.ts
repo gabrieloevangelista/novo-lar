@@ -24,7 +24,7 @@ async function ensureSchema() {
   const sql = getSql();
   if (!sql || ready) return;
   await sql`
-    create table if not exists public.admin_users (
+    create table if not exists public.admin_panel_access (
       email text primary key,
       password_hash text not null,
       updated_at timestamptz not null default now()
@@ -37,7 +37,7 @@ export async function countAdmins(): Promise<number> {
   const sql = getSql();
   if (!sql) return memory.size;
   await ensureSchema();
-  const rows = await sql`select count(*)::int as total from public.admin_users`;
+  const rows = await sql`select count(*)::int as total from public.admin_panel_access`;
   return Number(rows[0]?.total ?? 0);
 }
 
@@ -46,7 +46,7 @@ export async function checkAdminPassword(email: string, password: string): Promi
   let stored = memory.get(email);
   if (sql) {
     await ensureSchema();
-    const rows = await sql`select password_hash from public.admin_users where email = ${email} limit 1`;
+    const rows = await sql`select password_hash from public.admin_panel_access where email = ${email} limit 1`;
     stored = rows[0] ? String(rows[0].password_hash) : undefined;
   }
   return Boolean(stored && verifyPassword(password, stored));
@@ -62,7 +62,7 @@ export async function saveAdmin(email: string, password: string): Promise<void> 
   }
   await ensureSchema();
   await sql`
-    insert into public.admin_users (email, password_hash, updated_at)
+    insert into public.admin_panel_access (email, password_hash, updated_at)
     values (${email}, ${hash}, now())
     on conflict (email) do update set password_hash = excluded.password_hash, updated_at = now()
   `;
