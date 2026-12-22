@@ -15,6 +15,8 @@ import {
 import { usePlatform } from "@/context/PlatformContext";
 import type { FinancialModality } from "@/types/platform";
 import { buildWhatsAppUrl } from "@/lib/integrations";
+import { CapitalizationGuide } from "@/components/journey/CapitalizationGuide";
+import { CAPITAL_ANSWER_PREFIX } from "@/lib/capitalRecommendation";
 
 const MODALITIES: Array<{
   code: FinancialModality;
@@ -89,7 +91,15 @@ export function Step02Financial() {
           modality,
           status:
             modality === "ORIENTACAO_FINANCEIRA" ? "EM_ESTRUTURACAO" : "DECLARADO",
-          answers: prev.financial.modality === modality ? prev.financial.answers : {},
+          // Ao trocar de modalidade, zera as respostas da modalidade, mas mantém as da capitalização
+          answers:
+            prev.financial.modality === modality
+              ? prev.financial.answers
+              : Object.fromEntries(
+                  Object.entries(prev.financial.answers).filter(([key]) =>
+                    key.startsWith(CAPITAL_ANSWER_PREFIX)
+                  )
+                ),
         },
       }),
       `Selecionou modalidade financeira: ${modality}`
@@ -153,7 +163,9 @@ export function Step02Financial() {
         );
         return;
       }
-    } else if (Object.keys(fin.answers).length === 0) {
+    } else if (
+      Object.keys(fin.answers).filter((k) => !k.startsWith(CAPITAL_ANSWER_PREFIX)).length === 0
+    ) {
       setError("Responda às perguntas da modalidade escolhida antes de continuar.");
       return;
     }
@@ -476,6 +488,8 @@ export function Step02Financial() {
           )}
         </div>
       )}
+
+      <CapitalizationGuide />
 
       {error && (
         <p role="alert" className="text-sm font-medium text-red-700">

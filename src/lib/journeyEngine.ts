@@ -1,3 +1,5 @@
+import { isFullName, isValidCpfCnpj } from "@/lib/integrations";
+import { isValidPhone } from "@/lib/phoneCountries";
 import {
   JOURNEY_STEPS_META,
   type ClientJourneyRecord,
@@ -27,12 +29,11 @@ export interface JourneyProgressSummary {
 }
 
 export function isStep1Complete(j: ClientJourneyRecord): boolean {
-  const docDigits = (j.client.document || "").replace(/\D/g, "");
   return Boolean(
-    j.client.fullName.trim().length >= 3 &&
+    isFullName(j.client.fullName) &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(j.client.email.trim()) &&
-      j.client.whatsapp.replace(/\D/g, "").length >= 10 &&
-      (docDigits.length === 11 || docDigits.length === 14) &&
+      isValidPhone(j.client.whatsapp) &&
+      isValidCpfCnpj(j.client.document || "") &&
       Boolean(j.client.constructionPurpose)
   );
 }
@@ -48,7 +49,8 @@ export function isStep2Complete(j: ClientJourneyRecord): boolean {
   if (j.financial.modality === "ORIENTACAO_FINANCEIRA") {
     return Boolean(j.financial.consultantIndicationRequestedAt);
   }
-  return Object.keys(j.financial.answers).length > 0;
+  // Respostas da capitalização (prefixo cap_) não substituem as perguntas da modalidade
+  return Object.keys(j.financial.answers).some((key) => !key.startsWith("cap_"));
 }
 
 export function isStep3Complete(j: ClientJourneyRecord): boolean {

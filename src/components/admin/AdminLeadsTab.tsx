@@ -12,6 +12,14 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
+import {
+  CAPITAL_COMMISSION_NOTICE,
+  CAPITAL_COMMISSION_NOTICE_NEEDS_OWNER_CONFIRMATION,
+  CAPITAL_OPTIONS,
+  CAPITAL_REFERENCE_REVIEWED_AT,
+  CAPITAL_SCREENING,
+} from "@/data/capital-options";
+import { CAPITAL_ANSWER_PREFIX, CAPITAL_INTERESTS_KEY, parseInterestIds } from "@/lib/capitalRecommendation";
 import { JourneyMap } from "@/components/JourneyMap";
 import {
   FINANCIAL_MODALITY_LABELS,
@@ -254,6 +262,53 @@ export function AdminLeadsTab() {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div className="mt-3 rounded-lg bg-[var(--surface-canvas)] p-2.5">
+                    <p className="font-bold text-[var(--ink-primary)]">Capitalização da obra</p>
+                    {(() => {
+                      const ans = selectedLead.financial.answers || {};
+                      const interests = parseInterestIds(ans[CAPITAL_INTERESTS_KEY]);
+                      const screened = CAPITAL_SCREENING.filter(
+                        (q) => ans[`${CAPITAL_ANSWER_PREFIX}${q.key}`]
+                      );
+                      if (screened.length === 0 && interests.length === 0) {
+                        return (
+                          <p className="mt-1 text-[var(--ink-muted)]">Ainda não respondeu à etapa.</p>
+                        );
+                      }
+                      return (
+                        <>
+                          <ul className="mt-1 space-y-0.5 text-[var(--ink-secondary)]">
+                            {screened.map((q) => {
+                              const value = String(ans[`${CAPITAL_ANSWER_PREFIX}${q.key}`]);
+                              const label = q.options.find((o) => o.value === value)?.label || value;
+                              return (
+                                <li key={q.key}>
+                                  {q.label} <strong>{label}</strong>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          <p className="mt-1.5 font-semibold">Opções de interesse:</p>
+                          <p className="text-[var(--ink-secondary)]">
+                            {interests.length > 0
+                              ? interests
+                                  .map((id) => CAPITAL_OPTIONS.find((o) => o.id === id)?.title || id)
+                                  .join("; ")
+                              : "Nenhuma marcada"}
+                          </p>
+                        </>
+                      );
+                    })()}
+                    <p className="mt-2 text-[11px] text-[var(--ink-muted)]">
+                      Números de referência revisados em{" "}
+                      {CAPITAL_REFERENCE_REVIEWED_AT.split("-").reverse().join("/")}. Revisar
+                      periodicamente em src/data/capital-options.ts.
+                      {CAPITAL_COMMISSION_NOTICE_NEEDS_OWNER_CONFIRMATION
+                        ? ` Texto de comissão a confirmar antes de publicar: "${CAPITAL_COMMISSION_NOTICE}"`
+                        : ""}
+                    </p>
                   </div>
                 </div>
 

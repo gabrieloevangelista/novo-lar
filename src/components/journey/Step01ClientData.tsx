@@ -11,7 +11,15 @@ import {
   KeyReturn,
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
-import { isValidCpfCnpj, maskCpfCnpjBR, maskPhoneBR } from "@/lib/integrations";
+import { isFullName, isValidCpfCnpj, maskCpfCnpjBR } from "@/lib/integrations";
+import {
+  PHONE_COUNTRIES,
+  composePhone,
+  findCountry,
+  isValidPhone,
+  splitPhone,
+} from "@/lib/phoneCountries";
+import { CountryFlag } from "@/components/ui/CountryFlag";
 import { findOpenJourneyForClient } from "@/lib/leads";
 
 const SUBSTEP_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -68,10 +76,10 @@ export function Step01ClientData() {
 
   // Se o cliente já preencheu tudo e voltou à Etapa 01, abre no modo revisão/edição rápida
   const isAlreadyComplete =
-    fullName.trim().length >= 3 &&
+    isFullName(fullName) &&
     isValidCpfCnpj(document) &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
-    whatsapp.replace(/\D/g, "").length >= 10 &&
+    isValidPhone(whatsapp) &&
     profession.trim().length >= 2 &&
     Boolean(familyIncome) &&
     Boolean(constructionPurpose);
@@ -96,9 +104,7 @@ export function Step01ClientData() {
     value: string
   ) => {
     const formatted =
-      field === "whatsapp"
-        ? maskPhoneBR(value)
-        : field === "document"
+      field === "document"
           ? maskCpfCnpjBR(value)
           : value;
     updateActiveJourney((prev) => ({
@@ -109,6 +115,24 @@ export function Step01ClientData() {
       },
     }));
     if (error) setError(null);
+  };
+
+  const [phoneIso, setPhoneIso] = useState<string>(() => splitPhone(whatsapp).country.iso);
+  const phoneCountry = findCountry(phoneIso);
+  const phoneNational = whatsapp.trim().startsWith(`+${phoneCountry.dial}`)
+    ? whatsapp.trim().slice(phoneCountry.dial.length + 1).trim()
+    : whatsapp.trim().startsWith("+")
+      ? splitPhone(whatsapp).national
+      : whatsapp;
+
+  const handlePhoneNational = (value: string) => {
+    handleFieldChange("whatsapp", composePhone(phoneCountry, value));
+  };
+
+  const handlePhoneCountry = (iso: string) => {
+    setPhoneIso(iso);
+    const next = findCountry(iso);
+    handleFieldChange("whatsapp", composePhone(next, splitPhone(whatsapp).national));
   };
 
   const finishStep01 = (purpose: "morar" | "investir") => {
@@ -127,8 +151,8 @@ export function Step01ClientData() {
 
   const validateAndNext = () => {
     if (subStep === 0) {
-      if (fullName.trim().length < 3) {
-        setError("Informe seu nome completo ou Razão Social (mínimo 3 caracteres).");
+      if (!isFullName(fullName)) {
+        setError("O nome completo é obrigatório. Informe nome e sobrenome (ou a Razão Social).");
         return;
       }
     } else if (subStep === 1) {
@@ -142,8 +166,8 @@ export function Step01ClientData() {
         return;
       }
     } else if (subStep === 3) {
-      if (whatsapp.replace(/\D/g, "").length < 10) {
-        setError("Informe um WhatsApp válido com DDD.");
+      if (!isValidPhone(whatsapp)) {
+        setError("Informe o WhatsApp completo: país (DDI), DDD e número.");
         return;
       }
     } else if (subStep === 4) {
@@ -406,16 +430,46 @@ export function Step01ClientData() {
                   </p>
                 </div>
 
-                <input
-                  ref={inputRef}
-                  id="client-whatsapp"
-                  type="tel"
-                  autoComplete="tel"
-                  value={whatsapp}
-                  onChange={(e) => handleFieldChange("whatsapp", e.target.value)}
-                  placeholder="(11) 99999-9999"
-                  className="w-full border-b-2 border-[#c9d6dc] bg-transparent py-3 font-mono text-xl font-medium text-[var(--ink-primary)] placeholder:font-sans placeholder:text-[#9cb0b9] transition-colors focus:border-[#182932] focus:outline-none sm:text-2xl"
-                />
+                <div className="flex items-end gap-3">
+                  <div className="relative shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className="flex min-h-[44px] items-center gap-1.5 border-b-2 border-[#c9d6dc] py-3 font-mono text-base font-medium text-[var(--ink-primary)] sm:text-lg"
+                    >
+                      <CountryFlag iso={phoneCountry.iso} className="h-4 w-6 shrink-0 rounded-[2px]" />
+                      <span>+{phoneCountry.dial}</span>
+                    </span>
+                    <select
+                      id="client-whatsapp-country"
+                      aria-label="País do telefone (DDI)"
+                      autoComplete="tel-country-code"
+                      value={phoneCountry.iso}
+                      onChange={(e) => handlePhoneCountry(e.target.value)}
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    >
+                      {PHONE_COUNTRIES.map((c) => (
+                        <option key={c.iso} value={c.iso}>
+                          {c.name} +{c.dial}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    ref={inputRef}
+                    id="client-whatsapp"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel-national"
+                    aria-label="WhatsApp com DDD"
+                    value={phoneNational}
+                    onChange={(e) => handlePhoneNational(e.target.value)}
+                    placeholder={phoneCountry.iso === "BR" ? "(11) 99999-9999" : "Número com DDD"}
+                    className="min-w-0 flex-1 border-b-2 border-[#c9d6dc] bg-transparent py-3 font-mono text-xl font-medium text-[var(--ink-primary)] placeholder:font-sans placeholder:text-[#9cb0b9] transition-colors focus:border-[#182932] focus:outline-none sm:text-2xl"
+                  />
+                </div>
+                <p className="text-xs text-[var(--ink-muted)]">
+                  Obrigatório: país (DDI), DDD e número completo. Aceitamos telefones de qualquer país.
+                </p>
               </div>
             )}
 
@@ -487,6 +541,7 @@ export function Step01ClientData() {
                       id="custom-profession"
                       ref={inputRef}
                       type="text"
+                      autoComplete="organization-title"
                       value={profession}
                       onChange={(e) => handleFieldChange("profession", e.target.value)}
                       placeholder="Digite sua profissão..."

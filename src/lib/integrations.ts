@@ -125,9 +125,11 @@ export function isValidCpfCnpj(raw: string): boolean {
 }
 
 export function buildWhatsAppUrl(phoneRaw: string | undefined, message: string): string | null {
-  const digits = (phoneRaw || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  const raw = phoneRaw || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
+  const digits = raw.replace(/\D/g, "");
   if (digits.length < 10) return null;
-  const full = digits.startsWith("55") ? digits : `55${digits}`;
+  // Número com "+" já traz o DDI. Sem "+", assume Brasil.
+  const full = raw.trim().startsWith("+") || digits.startsWith("55") ? digits : `55${digits}`;
   return `https://wa.me/${full}?text=${encodeURIComponent(message)}`;
 }
 
@@ -166,4 +168,10 @@ export function slugify(text: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)+/g, "");
+}
+
+/** Nome completo: pelo menos duas palavras (nome e sobrenome, ou Razão Social com mais de uma palavra). */
+export function isFullName(value: string): boolean {
+  const words = value.trim().split(/\s+/).filter((w) => w.length >= 2);
+  return words.length >= 2;
 }
