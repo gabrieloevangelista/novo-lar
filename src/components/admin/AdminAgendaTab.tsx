@@ -35,11 +35,9 @@ export function AdminAgendaTab() {
   const [newSlot, setNewSlot] = useState("");
   const [newBlocked, setNewBlocked] = useState("");
   const [status, setStatus] = useState<string | null>(null);
-  // Bloqueio de vários dias, como em calendário de hospedagem: primeiro dia, depois o último
-  const [blocking, setBlocking] = useState(false);
-  const [rangeStart, setRangeStart] = useState("");
+  // Período para bloquear: clique simples marca o dia; Shift + clique vai dele até o outro
+  const [anchor, setAnchor] = useState(today);
   const [rangeEnd, setRangeEnd] = useState("");
-  const [hover, setHover] = useState("");
 
   useEffect(() => {
     fetchAgenda().then((data) => {
@@ -84,7 +82,7 @@ export function AdminAgendaTab() {
     const d = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
     const next = d.toISOString().slice(0, 7);
     setMonth(next);
-    if (!blocking) setSelected(`${next}-01`);
+    setSelected(`${next}-01`);
   };
 
   const dayList = byDate.get(selected) ?? [];
@@ -103,10 +101,9 @@ export function AdminAgendaTab() {
     );
   };
 
-  const edge = rangeEnd || hover || rangeStart;
-  const [from, to] = rangeStart <= edge ? [rangeStart, edge] : [edge, rangeStart];
+  const [from, to] = anchor <= rangeEnd ? [anchor, rangeEnd] : [rangeEnd, anchor];
   const range: string[] = [];
-  if (rangeStart) {
+  if (rangeEnd) {
     for (let d = new Date(`${from}T12:00:00Z`); range.length < 366; d.setUTCDate(d.getUTCDate() + 1)) {
       const iso = d.toISOString().slice(0, 10);
       if (iso > to) break;
@@ -118,27 +115,11 @@ export function AdminAgendaTab() {
     0
   );
 
-  const resetRange = () => {
-    setRangeStart("");
-    setRangeEnd("");
-    setHover("");
-  };
-
   const pickDay = (date: string, shift: boolean) => {
-    // Shift + clique seleciona do dia anterior até este, como numa planilha
-    if (shift) {
-      setRangeStart((blocking && rangeStart) || selected);
-      setRangeEnd(date);
-      setBlocking(true);
-      return;
-    }
-    if (!blocking) return setSelected(date);
-    if (!rangeStart || rangeEnd) {
-      setRangeStart(date);
-      setRangeEnd("");
-    } else {
-      setRangeEnd(date);
-    }
+    if (shift) return setRangeEnd(date);
+    setRangeEnd("");
+    setAnchor(date);
+    setSelected(date);
   };
 
   const persist = async (next: AgendaSettings) => {
@@ -153,7 +134,7 @@ export function AdminAgendaTab() {
       ? [...new Set([...settings.blockedDates, ...range.filter((d) => d >= today)])].sort()
       : settings.blockedDates.filter((d) => !range.includes(d));
     persist({ ...settings, blockedDates });
-    resetRange();
+    setRangeEnd("");
   };
 
   const card = "rounded-xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5";
@@ -173,30 +154,12 @@ export function AdminAgendaTab() {
               <CaretRight size={14} aria-hidden="true" />
             </button>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={blocking}
-              disabled={!loaded}
-              onClick={() => {
-                setBlocking((v) => !v);
-                resetRange();
-              }}
-              className={`${smallButton} ${blocking ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white" : "bg-white"}`}
-            >
-              {blocking ? "Concluir seleção" : "Bloquear vários dias"}
-            </button>
-            {blocking && (
-              <p role="status" className="text-xs text-[var(--ink-secondary)]">
-                {!rangeStart
-                  ? "Clique no primeiro dia. Com Shift, o último seleciona o período."
-                  : !rangeEnd
-                    ? "Agora clique no último dia."
-                    : `${formatDateBR(from)} a ${formatDateBR(to)}: ${range.length} dia(s)`}
-              </p>
-            )}
-          </div>
-          {blocking && rangeEnd && (
+          <p role="status" className="mt-3 text-xs text-[var(--ink-secondary)]">
+            {rangeEnd
+              ? `${formatDateBR(from)} a ${formatDateBR(to)}: ${range.length} dia(s)`
+              : "Para bloquear um período: clique no primeiro dia e, com Shift, no último."}
+          </p>
+          {rangeEnd && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => applyRange(true)} className={`${smallButton} border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white`}>
                 Bloquear período
@@ -224,7 +187,7 @@ export function AdminAgendaTab() {
               const date = `${month}-${String(i + 1).padStart(2, "0")}`;
               const count = (byDate.get(date) ?? []).filter((x) => x.appt.status !== "cancelado").length;
               const closed = slotsForDate(settings, date).length === 0;
-              const isSelected = blocking ? range.includes(date) : date === selected;
+              const isSelected = rangeEnd ? range.includes(date) : date === selected;
               return (
                 <button
                   key={date}
@@ -232,7 +195,6 @@ export function AdminAgendaTab() {
                   aria-pressed={isSelected}
                   aria-label={`${formatDateBR(date)}: ${count} agendamento(s)${closed ? ", sem atendimento" : ""}`}
                   onClick={(e) => pickDay(date, e.shiftKey)}
-                  onMouseEnter={() => blocking && rangeStart && !rangeEnd && setHover(date)}
                   className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-lg border text-xs font-semibold ${
                     isSelected
                       ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
