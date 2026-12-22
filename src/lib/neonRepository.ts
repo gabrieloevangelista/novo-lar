@@ -1398,6 +1398,18 @@ export async function findJourneyIdByProtocolDb(sql: SqlClient, protocol: string
   return rows[0] ? String(rows[0].id) : null;
 }
 
+/** Ficha mais recente de um e-mail (para enviar o link de acesso). */
+export async function findJourneyIdByEmailDb(sql: SqlClient, email: string): Promise<string | null> {
+  const rows = await sql`
+    select j.id from public.journeys j
+    join public.clients c on c.id = j.client_id
+    where lower(c.email) = ${email.trim().toLowerCase()}
+    order by j.updated_at desc
+    limit 1
+  `;
+  return rows[0] ? String(rows[0].id) : null;
+}
+
 /** Datas das reuniões já gravadas de uma ficha (para aceitar só datas novas a partir de hoje). */
 export async function getAppointmentDatesDb(sql: SqlClient, journeyId: string): Promise<Map<string, string>> {
   const rows = await sql`

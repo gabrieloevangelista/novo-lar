@@ -92,6 +92,7 @@ interface PlatformContextValue {
   consolidateActiveJourney: () => void;
   resumeJourneyById: (journeyId: string) => void;
   resumeJourneyByProtocol: (protocol: string, contact: string) => Promise<boolean>;
+  resumeJourneyByToken: (token: string) => Promise<boolean>;
   recordDevelopmentView: (developmentId: string) => void;
   toggleFavoriteLot: (lotId: string) => void;
   toggleFavoriteDevelopment: (developmentId: string) => void;
@@ -569,12 +570,15 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       return true;
     }
     if (!databaseMode) return false;
+    return resumeFromServer({ protocol: clean, contact: contactInput.trim() });
+  };
 
+  const resumeFromServer = async (body: Record<string, string>): Promise<boolean> => {
     try {
       const res = await fetch("/api/platform/journey/resume", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ protocol: clean, contact: contactInput.trim() }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) return false;
       const data = (await res.json()) as {
@@ -599,6 +603,8 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const resumeJourneyByToken: PlatformContextValue["resumeJourneyByToken"] = async (token) =>
+    token ? resumeFromServer({ token }) : false;
 
   const recordDevelopmentView = (developmentId: string) => {
     updateActiveJourney((prev) => {
@@ -1050,6 +1056,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         consolidateActiveJourney,
         resumeJourneyById,
         resumeJourneyByProtocol,
+        resumeJourneyByToken,
         recordDevelopmentView,
         toggleFavoriteLot,
         toggleFavoriteDevelopment,

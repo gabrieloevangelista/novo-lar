@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -30,6 +30,15 @@ export default function HomePage() {
   const [protocolContact, setProtocolContact] = useState("");
   const [protocolLoading, setProtocolLoading] = useState(false);
   const [protocolError, setProtocolError] = useState<string | null>(null);
+  const [protocolNotice, setProtocolNotice] = useState<{ text: string; devUrl?: string } | null>(null);
+  const [emailLinkActive, setEmailLinkActive] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/platform/journey/resume")
+      .then((res) => res.json())
+      .then((data: { emailLink?: boolean }) => setEmailLinkActive(Boolean(data.emailLink)))
+      .catch(() => setEmailLinkActive(false));
+  }, []);
 
   const progress = computeJourneyProgress(activeJourney);
   const previewSteps = progress.steps.slice(0, 6);
@@ -42,6 +51,32 @@ export default function HomePage() {
   const handleSearchBarSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (barTab === "protocolo") {
+      setProtocolNotice(null);
+      // Sem protocolo: o e-mail recebe um link de acesso
+      if (emailLinkActive && !protocolQuery.trim() && protocolContact.includes("@")) {
+        setProtocolLoading(true);
+        try {
+          const res = await fetch("/api/platform/journey/resume", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contact: protocolContact.trim() }),
+          });
+          const data = (await res.json()) as { ok?: boolean; error?: string; devUrl?: string };
+          if (!data.ok) {
+            setProtocolError(data.error || "Não foi possível enviar o link.");
+          } else {
+            setProtocolError(null);
+            setProtocolNotice({
+              text: "Se houver uma ficha com este e-mail, enviamos um link de acesso válido por 30 minutos.",
+              devUrl: data.devUrl,
+            });
+          }
+        } catch {
+          setProtocolError("Sem conexão com o servidor. Tente novamente.");
+        }
+        setProtocolLoading(false);
+        return;
+      }
       if (!protocolQuery.trim() || !protocolContact.trim()) {
         setProtocolError("Informe o protocolo e o e-mail ou WhatsApp cadastrado.");
         return;
@@ -166,7 +201,7 @@ export default function HomePage() {
                       htmlFor="protocol-lookup"
                       className="block text-[11px] font-medium text-[var(--ink-muted)]"
                     >
-                      Protocolo
+                      {emailLinkActive ? "Protocolo (opcional)" : "Protocolo"}
                     </label>
                     <input
                       id="protocol-lookup"
@@ -205,6 +240,16 @@ export default function HomePage() {
                 </div>
               )}
 
+              {protocolNotice && barTab === "protocolo" && (
+                <p role="status" className="mt-2 px-1 text-xs text-white">
+                  {protocolNotice.text}{" "}
+                  {protocolNotice.devUrl && (
+                    <a href={protocolNotice.devUrl} className="underline">
+                      Abrir link (só em desenvolvimento)
+                    </a>
+                  )}
+                </p>
+              )}
               {protocolError && (
                 <p role="alert" className="mt-2 px-1 text-xs font-medium text-amber-300">
                   {protocolError}
