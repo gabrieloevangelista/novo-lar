@@ -15,6 +15,7 @@ import {
 import { usePlatform } from "@/context/PlatformContext";
 import type { FinancialModality } from "@/types/platform";
 import { buildWhatsAppUrl } from "@/lib/integrations";
+import { InfoRow } from "@/components/ui/InfoRow";
 import { CapitalizationGuide } from "@/components/journey/CapitalizationGuide";
 import { CAPITAL_ANSWER_PREFIX } from "@/lib/capitalRecommendation";
 
@@ -209,43 +210,47 @@ export function Step02Financial() {
         >
           Como você pretende investir na sua construção?
         </h1>
-        <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
-          A viabilização da construção começa pela estruturação do recurso. Escolha qual caminho
-          você pretende utilizar para captar ou alocar o capital da obra.
-        </p>
+        <p className="mt-2 text-sm text-[var(--ink-secondary)]">Escolha um caminho.</p>
       </div>
 
       {/* Cards das 5 opções */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {MODALITIES.map((item) => {
           const Icon = item.icon;
           const selected = fin.modality === item.code;
           return (
-            <button
+            <InfoRow
               key={item.code}
-              type="button"
-              onClick={() => selectModality(item.code)}
-              aria-pressed={selected}
-              className={`flex items-start gap-3.5 rounded-xl border p-4 text-left transition-all ${selected
-                ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent-primary)]"
-                : "border-[var(--border-subtle)] bg-white hover:border-[var(--border-strong)]"
-                } ${item.code === "ORIENTACAO_FINANCEIRA" ? "sm:col-span-2" : ""}`}
-            >
-              <span
-                className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${selected
-                  ? "bg-[var(--accent-primary)] text-white"
-                  : "bg-[var(--surface-subtle)] text-[var(--ink-primary)]"
-                  }`}
-              >
-                <Icon size={20} weight="bold" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-[var(--ink-primary)]">{item.title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              label={item.title}
+              details={
+                <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {item.description}
                 </p>
-              </div>
-            </button>
+              }
+              className={`rounded-xl border bg-white ${
+                selected
+                  ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
+                  : "border-[var(--border-subtle)]"
+              } ${item.code === "ORIENTACAO_FINANCEIRA" ? "sm:col-span-2" : ""}`}
+            >
+              <button
+                type="button"
+                onClick={() => selectModality(item.code)}
+                aria-pressed={selected}
+                className="flex min-h-[60px] w-full items-center gap-3 rounded-xl py-2 pl-3 text-left"
+              >
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                    selected
+                      ? "bg-[var(--accent-primary)] text-white"
+                      : "bg-[var(--surface-subtle)] text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <Icon size={18} weight="regular" aria-hidden="true" />
+                </span>
+                <span className="text-sm font-semibold text-[var(--ink-primary)]">{item.title}</span>
+              </button>
+            </InfoRow>
           );
         })}
       </div>

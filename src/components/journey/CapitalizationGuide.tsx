@@ -13,6 +13,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
+import { InfoRow } from "@/components/ui/InfoRow";
 import { buildWhatsAppUrl, formatCurrencyBRL } from "@/lib/integrations";
 import {
   CAPITAL_COMMISSION_NOTICE,
@@ -184,35 +185,9 @@ function OptionCard({
   onToggleInterest: () => void;
   onToggleCompare: () => void;
 }) {
-  return (
-    <article
-      aria-labelledby={`cap-${option.id}-title`}
-      className="rounded-xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        {matches && (
-          <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-primary)]">
-            Combina com o seu perfil
-          </span>
-        )}
-        {option.badge && (
-          <span className="rounded-full bg-[var(--surface-strong)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink-inverse)]">
-            {option.badge}
-          </span>
-        )}
-        {extraBadge && (
-          <span className="rounded-full bg-[var(--status-waiting-bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--status-waiting)]">
-            {extraBadge}
-          </span>
-        )}
-      </div>
-      <h3
-        id={`cap-${option.id}-title`}
-        className="mt-2 text-base font-bold leading-snug text-[var(--ink-primary)]"
-      >
-        {option.title}
-      </h3>
-      <p className="mt-1 text-sm leading-relaxed text-[var(--ink-secondary)]">{option.summary}</p>
+  const details = (
+    <div>
+      <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">{option.summary}</p>
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
@@ -276,32 +251,19 @@ function OptionCard({
 
       <p className="mt-3 text-[11px] text-[var(--ink-muted)]">{CAPITAL_REFERENCE_NOTE}</p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={onToggleInterest}
-          aria-pressed={interested}
-          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors ${
-            interested
-              ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
-              : "bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-hover)]"
-          }`}
-        >
-          {interested && <Check size={16} weight="bold" aria-hidden="true" />}
-          {interested ? "Interesse marcado" : "Tenho interesse"}
-        </button>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <a
           href={option.learnMoreUrl}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--ink-primary)] underline underline-offset-4"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--ink-primary)] underline underline-offset-4"
         >
           Saber mais
           <ArrowSquareOut size={15} aria-hidden="true" />
           <span className="sr-only">(abre o site oficial em outra aba)</span>
         </a>
         <label
-          className={`ml-auto inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)] ${
+          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)] ${
             compareDisabled && !compared ? "opacity-50" : ""
           }`}
         >
@@ -315,6 +277,57 @@ function OptionCard({
           Comparar
         </label>
       </div>
+    </div>
+  );
+
+  return (
+    <article
+      aria-labelledby={`cap-${option.id}-title`}
+      className={`rounded-xl border bg-white ${
+        interested ? "border-[var(--accent-primary)]" : "border-[var(--border-subtle)]"
+      }`}
+    >
+      <InfoRow label={option.title} details={details}>
+        <button
+          type="button"
+          onClick={onToggleInterest}
+          aria-pressed={interested}
+          className="flex min-h-[60px] w-full items-center gap-3 rounded-xl py-2.5 pl-3.5 text-left"
+        >
+          <span
+            aria-hidden="true"
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+              interested
+                ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
+                : "border-[var(--border-strong)]"
+            }`}
+          >
+            {interested && <Check size={13} weight="bold" />}
+          </span>
+          <span className="min-w-0">
+            <span
+              id={`cap-${option.id}-title`}
+              className="block text-sm font-semibold leading-snug text-[var(--ink-primary)]"
+            >
+              {option.title}
+            </span>
+            {(matches || option.badge || extraBadge || compared) && (
+              <span className="mt-1 block text-[11px] text-[var(--ink-muted)]">
+                {[matches && "Combina com o seu perfil", option.badge, extraBadge, compared && "No comparador"]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </span>
+        </button>
+      </InfoRow>
+      {/* O aviso de risco aparece sempre que a opção é escolhida */}
+      {interested && option.warning && (
+        <p role="note" className="flex gap-2 px-3.5 pb-3 text-xs text-[var(--status-waiting)]">
+          <Warning size={15} weight="light" className="mt-0.5 shrink-0" aria-hidden="true" />
+          {option.warning}
+        </p>
+      )}
     </article>
   );
 }
@@ -461,21 +474,13 @@ export function CapitalizationGuide() {
         >
           Como capitalizar a sua obra
         </h2>
-        <p className="mt-2 max-w-[66ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
-          Aqui você entende, em linguagem simples, as formas de levantar o dinheiro para construir.
-          É a parte financeira da jornada. Cada passo do novo-lar existe para educar você antes de
-          decidir: primeiro o capital, depois projeto, aprovação, solo, estrutura e mão de obra.
+        <p className="mt-2 text-sm text-[var(--ink-secondary)]">
+          Escolha as formas de levantar o dinheiro que interessam. O ícone ao lado explica cada uma.
         </p>
-      </div>
-
-      <div role="note" className="flex gap-2.5 rounded-lg bg-[var(--surface-subtle)] p-3.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-        <Info size={18} weight="light" className="mt-0.5 shrink-0" aria-hidden="true" />
-        <div>
-          <p className="font-semibold">{CAPITAL_TOP_NOTICE}</p>
-          <p className="mt-1.5">
-            {CAPITAL_REFERENCE_NOTE} Última revisão dos números: {formatReviewDate(CAPITAL_REFERENCE_REVIEWED_AT)}.
-          </p>
-        </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+          {CAPITAL_TOP_NOTICE} {CAPITAL_REFERENCE_NOTE} Revisado em{" "}
+          {formatReviewDate(CAPITAL_REFERENCE_REVIEWED_AT)}.
+        </p>
       </div>
 
       {!hasModality && (
@@ -489,10 +494,9 @@ export function CapitalizationGuide() {
       <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-4 sm:p-5">
         <div>
           <h3 className="text-sm font-bold text-[var(--ink-primary)]">
-            5 perguntas rápidas para ordenar as opções
+            5 perguntas rápidas
           </h3>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-            Toque para responder. Todas as opções continuam visíveis, só mudam de ordem.{" "}
             {CAPITAL_PRIVACY_NOTE}{" "}
             <Link href="/privacidade" className="font-semibold underline underline-offset-2">
               Política de Privacidade
@@ -538,14 +542,7 @@ export function CapitalizationGuide() {
         </ul>
       )}
 
-      {/* Barra do comparador */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-white p-3">
-        <p className="text-xs text-[var(--ink-secondary)]">
-          {screeningDone
-            ? "Lista ordenada pelo seu perfil."
-            : "Responda às perguntas para ordenar a lista pelo seu perfil."}{" "}
-          Marque até {CAPITAL_COMPARE_MAX} cartões em &quot;Comparar&quot;.
-        </p>
+      {compareIds.length > 0 && (
         <button
           type="button"
           disabled={compareIds.length < 2}
@@ -553,15 +550,15 @@ export function CapitalizationGuide() {
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Scales size={16} weight="light" aria-hidden="true" />
-          Comparar ({compareIds.length})
+          {compareIds.length < 2 ? "Marque mais uma para comparar" : `Comparar (${compareIds.length})`}
         </button>
-      </div>
+      )}
 
       {showCompare && compareOptions.length >= 2 && (
         <CompareView options={compareOptions} onClose={() => setShowCompare(false)} />
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-2">
         {recommendation.ordered.map((option) => (
           <OptionCard
             key={option.id}
@@ -605,10 +602,10 @@ export function CapitalizationGuide() {
           </a>
         )}
 
-        <div className="border-t border-[var(--border-subtle)] pt-4">
-          <h4 className="text-sm font-bold text-[var(--ink-primary)]">
+        <details className="border-t border-[var(--border-subtle)] pt-3">
+          <summary className="min-h-[36px] cursor-pointer text-sm font-semibold text-[var(--ink-primary)]">
             O que vem depois de captar o capital
-          </h4>
+          </summary>
           <ol className="mt-3 space-y-2.5">
             {ROADMAP.map((item, index) => (
               <li key={item.title} className="flex gap-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
@@ -621,7 +618,7 @@ export function CapitalizationGuide() {
               </li>
             ))}
           </ol>
-        </div>
+        </details>
       </div>
 
       <p className="text-xs leading-relaxed text-[var(--ink-muted)]">{CAPITAL_COMMISSION_NOTICE}</p>
