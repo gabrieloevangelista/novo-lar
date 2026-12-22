@@ -1,5 +1,6 @@
 "use client";
 
+import { DevelopmentsMap } from "@/components/admin/DevelopmentsMap";
 import React from "react";
 import { AdminAccessCard } from "@/components/admin/AdminAccessCard";
 import {
@@ -250,6 +251,8 @@ export function AdminDashboardTab() {
           </div>
         </section>
       </div>
+
+      <DevelopmentsMap />
 
       {/* Interesses por Empreendimento + Jornadas Recentes */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
