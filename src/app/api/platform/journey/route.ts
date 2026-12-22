@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       appointments: (journey.appointments || []).filter(
         (a) => !rejectedAppointments.includes(a.id)
       ),
-    });
+    }, { team: isAdmin });
     const res = NextResponse.json({ ok: true, rejectedAppointments });
     if (!isAdmin) attachOwnedJourney(res, request, journeyUuid);
     return res;

@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     if (!isAdmin && !owned) {
       return forbidden();
     }
-    await savePurchaseInterestDb(sql, body.interest);
+    await savePurchaseInterestDb(sql, body.interest, { team: isAdmin });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[Neon interests POST error]", error instanceof Error ? error.message : "erro");

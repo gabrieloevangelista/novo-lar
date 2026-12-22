@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSql } from "@/lib/db";
+import { INITIAL_DEVELOPMENTS } from "@/lib/seedData";
 
 const EXCLUDED_IMAGE_PATTERNS =
   /(logo|logotipo|marca|brand|icon|icone|favicon|sprite|avatar|badge|selo|selos|pixel|tracking|waze|maps|google-maps|rota|como-chegar|whatsapp|facebook|instagram|youtube|linkedin|twitter|tiktok|arrow|chevron|close|menu|search|placeholder|loader|spinner|flag|bandeira|patrocin|apoio|parceir|incentivo|esporte|ministerio|governo|prefeitura|creci|footer|rodape|certificad|premio|btn|button|qr-?code|app-store|google-play|\.svg(\?|$)|\.ico(\?|$)|\.gif(\?|$)|data:image)/i;
@@ -368,13 +370,28 @@ function isGenericDeveloperHomepage(website: string): boolean {
   }
 }
 
+/** O site consultado vem sempre do catálogo, nunca do endereço pedido pelo visitante */
+async function catalogWebsite(slug: string): Promise<string> {
+  if (!slug) return "";
+  const sql = getSql();
+  if (sql) {
+    try {
+      const rows = await sql`select website from public.developments where slug = ${slug} limit 1`;
+      if (rows[0]) return String(rows[0].website || "");
+    } catch {
+      // cai para o catálogo que acompanha o código
+    }
+  }
+  return INITIAL_DEVELOPMENTS.find((d) => d.slug === slug)?.website || "";
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const name = (searchParams.get("name") || "").trim();
   const slug = (searchParams.get("slug") || "").trim();
   const city = (searchParams.get("city") || "").trim();
   const state = (searchParams.get("state") || "SP").trim();
-  const website = (searchParams.get("website") || "").trim();
+  const website = (await catalogWebsite(slug)).trim();
 
   let imageUrl: string | null = null;
   let imageCandidates: string[] = [];
@@ -544,6 +561,7 @@ export async function GET(req: NextRequest) {
 
                 if (siteRes.ok) {
                   const finalUrl = siteRes.url || website;
+        if (!isSafePublicHttpUrl(finalUrl)) throw new Error("redirecionamento não permitido");
                   const html = await siteRes.text();
                   const extracted = extractRankedSiteImages(html, finalUrl, name, slug);
                   if (extracted.length > 0) {
@@ -625,6 +643,7 @@ export async function GET(req: NextRequest) {
 
       if (siteRes.ok) {
         const finalUrl = siteRes.url || website;
+        if (!isSafePublicHttpUrl(finalUrl)) throw new Error("redirecionamento não permitido");
         const html = await siteRes.text();
         const extracted = extractRankedSiteImages(html, finalUrl, name, slug);
         for (const candidate of extracted) {

@@ -507,7 +507,33 @@ async function getClientIdDb(sql: SqlClient, journeyId: string): Promise<string>
   return rows[0]?.client_id ? String(rows[0].client_id) : toUuid(`client:${journeyId}`);
 }
 
-export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord) {
+/** Estados que a própria jornada do cliente pode gravar; os demais são da equipe */
+const CLIENT_EVAL_STATUSES = ["aguardando_terreno", "aguardando_projetos", "em_analise_tecnica"];
+
+/**
+ * `team` só é verdadeiro na sessão administrativa. Sem ele, contrato, propostas, parecer técnico,
+ * validação financeira e confirmação de reunião que vierem do navegador são ignorados.
+ */
+export async function saveJourneyDb(
+  sql: SqlClient,
+  journey: ClientJourneyRecord,
+  { team = false }: { team?: boolean } = {}
+) {
+  const evaluation = team
+    ? journey.technicalEvaluation
+    : {
+        propertyEvalStatus: CLIENT_EVAL_STATUSES.includes(journey.technicalEvaluation.propertyEvalStatus)
+          ? journey.technicalEvaluation.propertyEvalStatus
+          : "aguardando_terreno",
+        constructionEvalStatus: CLIENT_EVAL_STATUSES.includes(journey.technicalEvaluation.constructionEvalStatus)
+          ? journey.technicalEvaluation.constructionEvalStatus
+          : "aguardando_projetos",
+        propertyNotes: "",
+        constructionNotes: "",
+        evaluatedBy: "",
+      };
+  const financialStatus =
+    team || journey.financial.status === "EM_ESTRUTURACAO" ? journey.financial.status : "DECLARADO";
   const journeyUuid = toUuid(journey.id);
   const clientUuid = await getClientIdDb(sql, journey.id);
 
@@ -551,14 +577,14 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
       ${journey.protocol || null},
       ${Math.max(1, Math.min(12, journey.currentStep || 1))},
       ${Math.min(100, Math.round(((journey.currentStep || 1) / 12) * 100))},
-      ${journey.contract.status || "em_andamento"},
+      ${(team && journey.contract.status) || "aguardando_aprovacao"},
       ${journey.submittedAt || null}::timestamptz
     )
     on conflict (id) do update set
       protocol = excluded.protocol,
       current_step = excluded.current_step,
       completion_percent = excluded.completion_percent,
-      commercial_status = excluded.commercial_status,
+      commercial_status = case when ${team}::boolean then excluded.commercial_status else journeys.commercial_status end,
       submitted_at = excluded.submitted_at
   `;
 
@@ -576,7 +602,7 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
       values (
         ${journeyUuid}::uuid,
         ${journey.financial.modality},
-        ${journey.financial.status || "DECLARADO"},
+        ${financialStatus || "DECLARADO"},
         ${JSON.stringify(journey.financial.answers || {})}::jsonb,
         ${journey.financial.approximateAmount ?? null},
         ${requestedConsultants}::uuid[],
@@ -584,7 +610,9 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
       )
       on conflict (journey_id) do update set
         modality = excluded.modality,
-        financial_status = excluded.financial_status,
+        financial_status = case
+          when not ${team}::boolean and financial_structures.financial_status::text in ('EM_ANALISE', 'VALIDADO')
+          then financial_structures.financial_status else excluded.financial_status end,
         answers = excluded.answers,
         approximate_amount = excluded.approximate_amount,
         requested_consultant_ids = excluded.requested_consultant_ids,
@@ -720,11 +748,11 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
     )
     values (
       ${journeyUuid}::uuid,
-      ${journey.technicalEvaluation.propertyEvalStatus},
-      ${journey.technicalEvaluation.constructionEvalStatus},
-      ${journey.technicalEvaluation.propertyNotes || ""},
-      ${journey.technicalEvaluation.constructionNotes || ""},
-      ${journey.technicalEvaluation.evaluatedBy || ""}
+      ${evaluation.propertyEvalStatus},
+      ${evaluation.constructionEvalStatus},
+      ${evaluation.propertyNotes || ""},
+      ${evaluation.constructionNotes || ""},
+      ${evaluation.evaluatedBy || ""}
     )
     on conflict (journey_id) do update set
       property_eval_status = excluded.property_eval_status,
@@ -732,21 +760,24 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
       property_notes = excluded.property_notes,
       construction_notes = excluded.construction_notes,
       evaluated_by = excluded.evaluated_by
+    where ${team}::boolean or (coalesce(technical_evaluations.evaluated_by, '') = '' and coalesce(technical_evaluations.property_notes, '') = '' and coalesce(technical_evaluations.construction_notes, '') = '' and technical_evaluations.property_eval_status::text <> 'avaliacao_concluida' and technical_evaluations.construction_eval_status::text <> 'avaliacao_concluida')
   `;
 
-  await sql`
-    insert into public.contracts (journey_id, status, signed_at, notes)
-    values (
-      ${journeyUuid}::uuid,
-      ${journey.contract.status},
-      ${journey.contract.signedAt || null}::timestamptz,
-      ${journey.contract.notes || ""}
-    )
-    on conflict (journey_id) do update set
-      status = excluded.status,
-      signed_at = excluded.signed_at,
-      notes = excluded.notes
-  `;
+  if (team) {
+    await sql`
+      insert into public.contracts (journey_id, status, signed_at, notes)
+      values (
+        ${journeyUuid}::uuid,
+        ${journey.contract.status},
+        ${journey.contract.signedAt || null}::timestamptz,
+        ${journey.contract.notes || ""}
+      )
+      on conflict (journey_id) do update set
+        status = excluded.status,
+        signed_at = excluded.signed_at,
+        notes = excluded.notes
+    `;
+  }
 
   for (const appt of journey.appointments || []) {
     if (!appt.desiredDate || !/^\d{4}-\d{2}-\d{2}$/.test(appt.desiredDate)) continue;
@@ -762,18 +793,21 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
         ${appt.desiredDate}::date,
         ${appt.desiredTime || ""},
         ${appt.notes || ""},
-        ${appt.status || "aguardando_confirmacao"}
+        ${team ? appt.status || "aguardando_confirmacao" : appt.status === "cancelado" ? "cancelado" : "aguardando_confirmacao"}
       )
       on conflict (id) do update set
         appointment_type = excluded.appointment_type,
         desired_date = excluded.desired_date,
         desired_time = excluded.desired_time,
         notes = excluded.notes,
-        status = excluded.status
+        status = case
+          when ${team}::boolean or excluded.status::text = 'cancelado' then excluded.status
+          else appointments.status end
+      where appointments.journey_id = excluded.journey_id
     `;
   }
 
-  for (const prop of journey.proposals || []) {
+  for (const prop of (team && journey.proposals) || []) {
     const propUuid = toUuid(prop.id);
     const propDate =
       prop.proposalDate && /^\d{4}-\d{2}-\d{2}$/.test(prop.proposalDate)
@@ -872,7 +906,7 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
       values (
         ${logUuid}::uuid,
         ${journeyUuid}::uuid,
-        ${log.actorType},
+        ${team || log.actorType !== "admin" ? log.actorType : "cliente"},
         ${log.actorName || "Sistema"},
         ${log.action},
         ${JSON.stringify({ text: log.details || "" })}::jsonb
@@ -882,7 +916,11 @@ export async function saveJourneyDb(sql: SqlClient, journey: ClientJourneyRecord
   }
 }
 
-export async function savePurchaseInterestDb(sql: SqlClient, interest: PurchaseInterest) {
+export async function savePurchaseInterestDb(
+  sql: SqlClient,
+  interest: PurchaseInterest,
+  { team = false }: { team?: boolean } = {}
+) {
   const id = toUuid(interest.id);
   const developmentId = toUuid(interest.developmentId);
   const lotId = interest.lotId ? toUuid(interest.lotId) : null;
@@ -914,13 +952,14 @@ export async function savePurchaseInterestDb(sql: SqlClient, interest: PurchaseI
       ${interest.announcedPrice ?? null},
       ${interest.interestType},
       ${partnerId}::uuid,
-      ${interest.status || "novo_interesse"},
+      ${(team && interest.status) || "novo_interesse"},
       ${interest.notes || ""}
     )
     on conflict (id) do update set
       status = excluded.status,
       partner_id = excluded.partner_id,
       notes = excluded.notes
+    where ${team}::boolean
   `;
 }
 
