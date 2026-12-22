@@ -7,7 +7,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 export const metadata = {
   title: "Sobre | Novo Lar",
   description:
-    "Conheça o problema que a Novo Lar resolve e por que a plataforma nasceu para viabilizar construções.",
+    "Conheça o problema que a Novo Lar resolve e por que a plataforma nasceu para viabilizar construções no interior.",
 };
 
 export default function SobrePage() {
@@ -28,7 +28,7 @@ export default function SobrePage() {
                   Por que a Novo Lar nasceu.
                 </h1>
                 <p className="mt-5 max-w-[56ch] text-base leading-relaxed text-[var(--ink-muted)]">
-                  Quase todo mundo que decide construir uma casa começa
+                  Quase todo mundo que decide construir uma casa no interior começa
                   pela mesma pergunta: <em>&ldquo;Quanto custa construir o metro quadrado?&rdquo;</em>
                 </p>
                 <p className="mt-4 max-w-[56ch] text-base leading-relaxed text-[var(--ink-muted)]">
@@ -42,7 +42,7 @@ export default function SobrePage() {
                 <div className="revo-photo-wrap overflow-hidden rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
                   <img
                     src="/images/sobre-lar-campo.jpg"
-                    alt="Casa contemporânea no campo com varanda integrada à natureza"
+                    alt="Casa contemporânea no campo com varanda integrada à natureza no interior"
                     width={1200}
                     height={750}
                     className="revo-photo aspect-[16/10] w-full object-cover"
@@ -117,7 +117,7 @@ export default function SobrePage() {
                 <div className="overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
                   <img
                     src="/images/casa-medio-padrao.jpg"
-                    alt="Residência moderna de médio e alto padrão em loteamento"
+                    alt="Residência moderna de médio e alto padrão em loteamento no interior"
                     width={1200}
                     height={750}
                     className="aspect-[16/10] w-full object-cover"
@@ -132,7 +132,7 @@ export default function SobrePage() {
                 <p className="text-base leading-relaxed text-[var(--ink-muted)]">
                   A Novo Lar nasceu para substituir formulários soltos por uma trilha visual de 12
                   etapas reais. Primeiro entendemos a estrutura financeira. Depois ajudamos a
-                  identificar o terreno ou conectar você a loteamentos reais. Em seguida organizamos projetos, previsão de início, avaliação técnica e
+                  identificar o terreno ou conectar você a loteamentos reais no interior. Em seguida organizamos projetos, previsão de início, avaliação técnica e
                   proposta comercial.
                 </p>
                 <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-5">

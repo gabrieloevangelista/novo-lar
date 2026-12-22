@@ -179,7 +179,7 @@ export function Step03Land() {
         <p className="mt-2 max-w-[66ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
           Uma das primeiras decisões para realizar sua construção é definir onde seu lar será
           construído. Caso ainda não tenha um terreno, podemos ajudar você a encontrar opções em
-          condomínios e loteamentos.
+          condomínios e loteamentos no interior.
         </p>
       </div>
 

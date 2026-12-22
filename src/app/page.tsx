@@ -225,7 +225,7 @@ export default function HomePage() {
 
                 <p className="mt-5 max-w-[54ch] text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
                   Nosso foco é conduzir todas as etapas de viabilização da sua obra: da captação do
-                  recurso e definição do terreno até os projetos e a
+                  recurso e definição do terreno no interior até os projetos e a
                   conexão com os construtores.
                 </p>
 
@@ -270,7 +270,7 @@ export default function HomePage() {
                       02. Definição do terreno
                     </p>
                     <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
-                      Seleção do seu residencial ou vitrine de loteamentos.
+                      Seleção do seu residencial ou vitrine de loteamentos no interior.
                     </p>
                   </div>
                   <div>
@@ -398,7 +398,7 @@ export default function HomePage() {
                   Regiões atendidas
                 </h2>
                 <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                  Explore loteamentos por região ou cidade.
+                  Explore loteamentos no interior por região ou cidade.
                 </p>
               </div>
               <Link

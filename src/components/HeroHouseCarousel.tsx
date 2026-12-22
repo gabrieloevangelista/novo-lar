@@ -37,7 +37,7 @@ const HERO_SLIDES: HeroSlide[] = [
   },
   {
     src: "/images/sobre-lar-campo.jpg",
-    title: "Seu refúgio no campo",
+    title: "Refúgio no Interior",
     subtitle: "Arquitetura autoral planejada para o seu terreno",
   },
   {
@@ -78,7 +78,7 @@ export function HeroHouseCarousel() {
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
       aria-roledescription="carousel"
-      aria-label="Estilos de casas de campo"
+      aria-label="Estilos de casas de campo no interior"
       className="revo-photo-wrap group relative aspect-[16/10] w-full overflow-hidden rounded-[18px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]"
     >
       {HERO_SLIDES.map((slide, idx) => {
