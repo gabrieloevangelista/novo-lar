@@ -23,6 +23,7 @@ import {
   INITIAL_TECHNICAL_PARTNERS,
 } from "@/lib/seedData";
 import { createEmptyJourney, generateProtocol } from "@/lib/journeyEngine";
+import { track } from "@/lib/analytics";
 import { dedupeJourneys, sameLead } from "@/lib/leads";
 import { RETIRED_DEVELOPMENT_SLUGS } from "@/lib/alphavilleCatalog";
 
@@ -439,12 +440,24 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
   const goToStep = (stepNumber: number) => {
     const clamped = Math.max(1, Math.min(12, stepNumber));
+    const from = activeJourney.currentStep;
+    if (clamped > from) {
+      track("etapa_concluida", { etapa: from, modalidade: activeJourney.financial.modality || undefined });
+      if (from === 1) track("generate_lead");
+    }
     updateActiveJourney((prev) => ({ ...prev, currentStep: clamped }));
   };
 
   const submitActiveJourney = (): string => {
     const protocol = activeJourney.protocol || generateProtocol();
     const now = new Date().toISOString();
+    if (!activeJourney.submittedAt) {
+      track("ficha_enviada", {
+        modalidade: activeJourney.financial.modality || undefined,
+        orcamento_terreno: activeJourney.land.maxBudget || undefined,
+        currency: "BRL",
+      });
+    }
     setState((prev) => ({
       ...prev,
       journeys: prev.journeys.map((j) => {
@@ -661,6 +674,13 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       ? state.realEstatePartners.find((p) => p.id === dev.partnerId)
       : undefined;
     const now = new Date().toISOString();
+
+    track("interesse_terreno", {
+      empreendimento: dev?.name,
+      tipo_interesse: interestType,
+      value: lot?.price ?? dev?.startingPrice ?? undefined,
+      currency: "BRL",
+    });
 
     const record: PurchaseInterest = {
       id: `int-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

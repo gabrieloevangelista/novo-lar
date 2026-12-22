@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/CustomSelect";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -498,7 +499,7 @@ export function Step03Land() {
                 >
                   Padrão do loteamento
                 </label>
-                <select
+                <Select
                   id="land-standard"
                   value={land.landStandard || ""}
                   onChange={(e) =>
@@ -512,7 +513,7 @@ export function Step03Land() {
                       {LAND_STANDARD_LABELS[std]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 

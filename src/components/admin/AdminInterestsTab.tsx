@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/CustomSelect";
 import React, { useMemo, useState } from "react";
 import { CaretDown, CaretUp, Buildings, UserCircle } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
@@ -122,7 +123,7 @@ export function AdminInterestsTab() {
                           {formatDateTimeBR(primary.createdAt)}
                         </td>
                         <td className="px-3 py-3">
-                          <select
+                          <Select
                             aria-label="Direcionar para parceiro responsável"
                             value={primary.partnerId || ""}
                             onChange={(e) => {
@@ -139,10 +140,10 @@ export function AdminInterestsTab() {
                                 {p.name} ({p.company})
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </td>
                         <td className="px-3 py-3">
-                          <select
+                          <Select
                             aria-label="Atualizar status do interesse"
                             value={primary.status}
                             onChange={(e) => {
@@ -158,7 +159,7 @@ export function AdminInterestsTab() {
                                 {lbl}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </td>
                       </tr>
                     ))}

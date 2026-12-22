@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/CustomSelect";
 import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -28,6 +29,7 @@ import {
   TECH_EVAL_STATUS_LABELS,
 } from "@/lib/seedData";
 import { formatCurrencyBRL, formatDateBR, formatDateTimeBR, readFileAsDataUrl } from "@/lib/integrations";
+import { ScoreBadge } from "@/components/admin/ScoreBadge";
 import { computeLeadScore, type LeadScoreTier } from "@/lib/leads";
 import type {
   FinancialModality,
@@ -196,12 +198,7 @@ export function AdminLeadsTab() {
                     <h2 className="text-lg font-bold text-[var(--ink-primary)]">
                       {selectedLead.client.fullName || "Lead sem nome"}
                     </h2>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${leadScore.badgeClass}`}
-                    >
-                      <span className={`h-2 w-2 rounded-full ${leadScore.barClass}`} />
-                      {leadScore.score} pts • {leadScore.label}
-                    </span>
+                    <ScoreBadge score={leadScore} />
                   </div>
                   <p className="mt-1 text-xs text-[var(--ink-secondary)]">
                     {selectedLead.client.email} • {selectedLead.client.whatsapp}
@@ -239,7 +236,7 @@ export function AdminLeadsTab() {
                     <label className="mb-1 block text-[11px] font-semibold">
                       Status financeiro (validação da equipe):
                     </label>
-                    <select
+                    <Select
                       value={selectedLead.financial.status}
                       onChange={(e) =>
                         updateJourneyById(
@@ -261,7 +258,7 @@ export function AdminLeadsTab() {
                           {lbl}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="mt-3 rounded-lg bg-[var(--surface-canvas)] p-2.5">
@@ -346,7 +343,7 @@ export function AdminLeadsTab() {
                   <label className="mb-1 block text-xs font-semibold">
                     Avaliação técnica do imóvel (terreno)
                   </label>
-                  <select
+                  <Select
                     value={selectedLead.technicalEvaluation.propertyEvalStatus}
                     onChange={(e) =>
                       updateJourneyById(
@@ -369,7 +366,7 @@ export function AdminLeadsTab() {
                         {lbl}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <textarea
                     rows={2}
                     value={selectedLead.technicalEvaluation.propertyNotes}
@@ -391,7 +388,7 @@ export function AdminLeadsTab() {
                   <label className="mb-1 block text-xs font-semibold">
                     Avaliação técnica da construção
                   </label>
-                  <select
+                  <Select
                     value={selectedLead.technicalEvaluation.constructionEvalStatus}
                     onChange={(e) =>
                       updateJourneyById(
@@ -414,7 +411,7 @@ export function AdminLeadsTab() {
                         {lbl}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <textarea
                     rows={2}
                     value={selectedLead.technicalEvaluation.constructionNotes}
@@ -468,7 +465,7 @@ export function AdminLeadsTab() {
                   placeholder="Valor da proposta (R$)"
                   className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
                 />
-                <select
+                <Select
                   value={propStatus}
                   onChange={(e) => setPropStatus(e.target.value as ProposalStatus)}
                   className="rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
@@ -478,7 +475,7 @@ export function AdminLeadsTab() {
                       {lbl}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-canvas)] px-3 py-2 text-xs font-semibold">
                   <FilePdf size={15} aria-hidden="true" />
                   <span className="truncate">{propPdf ? propPdf.name : "Anexar PDF"}</span>
@@ -747,7 +744,7 @@ export function AdminLeadsTab() {
     <div className="space-y-5">
       {/* Filtros (incluindo qualificação por pontuação) */}
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--border-subtle)] bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <select
+        <Select
           aria-label="Filtrar por pontuação do lead"
           value={scoreFilter}
           onChange={(e) => setScoreFilter(e.target.value as LeadScoreTier | "all")}
@@ -758,7 +755,7 @@ export function AdminLeadsTab() {
           <option value="morno">Morno (50 a 74 pts)</option>
           <option value="aquecimento">Aquecimento (25 a 49 pts)</option>
           <option value="frio">Frio (0 a 24 pts)</option>
-        </select>
+        </Select>
         <input
           type="text"
           value={regionFilter}
@@ -766,7 +763,7 @@ export function AdminLeadsTab() {
           placeholder="Filtrar por cidade ou região..."
           className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
         />
-        <select
+        <Select
           aria-label="Filtrar por modalidade financeira"
           value={modalityFilter}
           onChange={(e) => setModalityFilter(e.target.value as FinancialModality | "all")}
@@ -778,8 +775,8 @@ export function AdminLeadsTab() {
               {lbl}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filtrar por empreendimento"
           value={devFilter}
           onChange={(e) => setDevFilter(e.target.value)}
@@ -791,8 +788,8 @@ export function AdminLeadsTab() {
               {d.name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Filtrar por etapa"
           value={stepFilter}
           onChange={(e) => setStepFilter(e.target.value)}
@@ -804,7 +801,7 @@ export function AdminLeadsTab() {
               Etapa {String(n).padStart(2, "0")}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* Tabela de Leads */}
@@ -839,20 +836,7 @@ export function AdminLeadsTab() {
                     </p>
                   </td>
                   <td className="px-3 py-3">
-                    <div className="space-y-1">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold ${scoreInfo.badgeClass}`}
-                      >
-                        <span className={`h-1.5 w-1.5 rounded-full ${scoreInfo.barClass}`} />
-                        {scoreInfo.score} pts • {scoreInfo.label}
-                      </span>
-                      <div className="h-1 w-24 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className={`h-full rounded-full ${scoreInfo.barClass}`}
-                          style={{ width: `${scoreInfo.score}%` }}
-                        />
-                      </div>
-                    </div>
+                    <ScoreBadge score={scoreInfo} />
                   </td>
                 <td className="px-3 py-3">
                   {j.financial.modality ? FINANCIAL_MODALITY_LABELS[j.financial.modality] : "Não informado"}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/CustomSelect";
 import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -467,7 +468,7 @@ export function AdminPartnersTab() {
                   >
                     Etapa e Categoria *
                   </label>
-                  <select
+                  <Select
                     id="partner-category"
                     value={category}
                     onChange={(e) => {
@@ -482,7 +483,7 @@ export function AdminPartnersTab() {
                         {CATEGORY_META[catKey].optionLabel}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -493,7 +494,7 @@ export function AdminPartnersTab() {
                     Especialidade / Perfil *
                   </label>
                   {category === "imobiliario" ? (
-                    <select
+                    <Select
                       id="partner-subtype"
                       value={subType}
                       onChange={(e) => setSubType(e.target.value)}
@@ -504,9 +505,9 @@ export function AdminPartnersTab() {
                       <option value="loteadora">Loteadora</option>
                       <option value="incorporadora">Incorporadora</option>
                       <option value="consultor_comercial">Consultor comercial</option>
-                    </select>
+                    </Select>
                   ) : category === "engenharia" ? (
-                    <select
+                    <Select
                       id="partner-subtype"
                       value={subType}
                       onChange={(e) => setSubType(e.target.value)}
@@ -515,7 +516,7 @@ export function AdminPartnersTab() {
                       <option value="Engenheiro Estrutural">Engenheiro Estrutural</option>
                       <option value="Projetista Hidráulico">Projetista Hidráulico</option>
                       <option value="Projetista Elétrico">Projetista Elétrico</option>
-                    </select>
+                    </Select>
                   ) : (
                     <input
                       id="partner-subtype"

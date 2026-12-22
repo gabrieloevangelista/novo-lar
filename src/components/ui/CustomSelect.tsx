@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CaretDown, Check } from "@phosphor-icons/react";
 
 export interface CustomSelectOption {
@@ -18,6 +19,10 @@ interface CustomSelectProps {
   placeholder?: string;
   variant?: "bar" | "field";
   className?: string;
+  id?: string;
+  disabled?: boolean;
+  /** Substitui o visual padrão do botão (variante "field") */
+  buttonClassName?: string;
 }
 
 export function CustomSelect({
@@ -29,27 +34,55 @@ export function CustomSelect({
   placeholder = "Selecione",
   variant = "field",
   className = "",
+  id,
+  disabled,
+  buttonClassName,
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [position, setPosition] = useState<React.CSSProperties>({});
   const listboxId = useId();
   const labelId = useId();
 
   const selectedOption = options.find((o) => o.value === value);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setOpen(false);
-      }
+    if (!open) return;
+    const inside = (target: EventTarget | null) =>
+      containerRef.current?.contains(target as Node) || listRef.current?.contains(target as Node);
+    const close = (event: Event) => {
+      if (!inside(event.target)) setOpen(false);
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    const place = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const below = window.innerHeight - rect.bottom - 12;
+      const up = below < 220 && rect.top > below;
+      const width = Math.max(rect.width, 180);
+      setPosition({
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+        minWidth: width,
+        maxWidth: window.innerWidth - 16,
+        maxHeight: Math.min(256, up ? rect.top - 12 : below),
+        ...(up ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
+      });
+    };
+    place();
+    document.addEventListener("mousedown", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", place);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) listRef.current?.children[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex, position]);
 
   const handleToggle = () => {
     setOpen((prev) => {
@@ -63,7 +96,12 @@ export function CustomSelect({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Tab") {
+      setOpen(false);
+      return;
+    }
     if (e.key === "Escape") {
+      if (open) e.stopPropagation();
       setOpen(false);
       return;
     }
@@ -145,6 +183,8 @@ export function CustomSelect({
           )}
           <button
             type="button"
+            id={id}
+            disabled={disabled}
             onClick={handleToggle}
             onKeyDown={handleKeyDown}
             aria-haspopup="listbox"
@@ -152,7 +192,10 @@ export function CustomSelect({
             aria-controls={listboxId}
             aria-labelledby={label ? labelId : undefined}
             aria-label={!label ? ariaLabel : undefined}
-            className="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-[8px] border border-[var(--border-strong)] bg-white px-3 py-2 text-left text-xs font-medium text-[var(--ink-primary)] transition-colors duration-200 hover:border-[var(--surface-strong)]"
+            className={`flex items-center justify-between gap-2 text-left transition-colors duration-200 hover:border-[var(--surface-strong)] disabled:cursor-not-allowed disabled:opacity-60 ${
+              buttonClassName ??
+              "min-h-[38px] w-full rounded-[8px] border border-[var(--border-strong)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
+            }`}
           >
             <span className="truncate">{selectedOption?.label || placeholder}</span>
             <CaretDown
@@ -167,12 +210,14 @@ export function CustomSelect({
         </div>
       )}
 
-      {open && (
+      {open && createPortal(
         <ul
+          ref={listRef}
+          style={position}
           id={listboxId}
           role="listbox"
           tabIndex={-1}
-          className="absolute right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-[10px] border border-[var(--border-subtle)] bg-white p-1 shadow-[var(--shadow-elevated)]"
+          className="fixed z-[1000] overflow-y-auto rounded-[10px] border border-[var(--border-subtle)] bg-white p-1 shadow-[var(--shadow-elevated)]"
         >
           {options.map((opt, idx) => {
             const isSelected = opt.value === value;
@@ -181,6 +226,7 @@ export function CustomSelect({
               <li key={opt.value} role="option" aria-selected={isSelected}>
                 <button
                   type="button"
+                  tabIndex={-1}
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => {
                     onChange(opt.value);
@@ -214,8 +260,44 @@ export function CustomSelect({
               </li>
             );
           })}
-        </ul>
+        </ul>,
+        document.body
       )}
     </div>
+  );
+}
+
+interface SelectProps {
+  value: string | number;
+  onChange: (event: { target: { value: string } }) => void;
+  children: React.ReactNode;
+  className?: string;
+  id?: string;
+  disabled?: boolean;
+  "aria-label"?: string;
+}
+
+/** Substituto do <select> nativo: mesmas props e <option> como filhos, com a lista no visual do tema. */
+export function Select({ value, onChange, children, className = "", id, disabled, "aria-label": ariaLabel }: SelectProps) {
+  const options = React.Children.toArray(children)
+    .filter((child): child is React.ReactElement<React.OptionHTMLAttributes<HTMLOptionElement>> =>
+      React.isValidElement(child)
+    )
+    .map((child) => ({
+      value: String(child.props.value ?? ""),
+      label: React.Children.toArray(child.props.children).join(""),
+    }));
+
+  return (
+    <CustomSelect
+      id={id}
+      disabled={disabled}
+      ariaLabel={ariaLabel}
+      value={String(value)}
+      options={options}
+      onChange={(next) => onChange({ target: { value: next } })}
+      className={/(^|\s)w-full(\s|$)/.test(className) ? "w-full min-w-0" : "inline-block min-w-0 max-w-full align-middle"}
+      buttonClassName={`w-full min-w-0 ${className}`}
+    />
   );
 }

@@ -20,7 +20,7 @@ import {
 } from "@phosphor-icons/react";
 import { AppHeader } from "@/components/AppHeader";
 import { AppFooter } from "@/components/AppFooter";
-import { CustomSelect } from "@/components/ui/CustomSelect";
+import { CustomSelect, Select } from "@/components/ui/CustomSelect";
 import { DualRangeSlider } from "@/components/ui/DualRangeSlider";
 import { usePlatform } from "@/context/PlatformContext";
 import { getDevelopmentCover } from "@/lib/developmentCovers";
@@ -1096,7 +1096,7 @@ function LoteamentosContent() {
             {filteredDevelopments.length > DEFAULT_ITEMS_PER_PAGE && (
               <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
                 <span>Exibir</span>
-                <select
+                <Select
                   value={itemsPerPage}
                   onChange={(e) => setItemsPerPage(Number(e.target.value))}
                   aria-label="Loteamentos por página"
@@ -1107,7 +1107,7 @@ function LoteamentosContent() {
                       {size}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <span>por página</span>
               </label>
             )}

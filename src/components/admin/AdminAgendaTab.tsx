@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/CustomSelect";
 import React, { useEffect, useMemo, useState } from "react";
 import { CaretLeft, CaretRight, Plus, X } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
@@ -34,6 +35,11 @@ export function AdminAgendaTab() {
   const [newSlot, setNewSlot] = useState("");
   const [newBlocked, setNewBlocked] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  // Bloqueio de vários dias, como em calendário de hospedagem: primeiro dia, depois o último
+  const [blocking, setBlocking] = useState(false);
+  const [rangeStart, setRangeStart] = useState("");
+  const [rangeEnd, setRangeEnd] = useState("");
+  const [hover, setHover] = useState("");
 
   useEffect(() => {
     fetchAgenda().then((data) => {
@@ -78,7 +84,7 @@ export function AdminAgendaTab() {
     const d = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
     const next = d.toISOString().slice(0, 7);
     setMonth(next);
-    setSelected(`${next}-01`);
+    if (!blocking) setSelected(`${next}-01`);
   };
 
   const dayList = byDate.get(selected) ?? [];
@@ -97,11 +103,50 @@ export function AdminAgendaTab() {
     );
   };
 
+  const edge = rangeEnd || hover || rangeStart;
+  const [from, to] = rangeStart <= edge ? [rangeStart, edge] : [edge, rangeStart];
+  const range: string[] = [];
+  if (rangeStart) {
+    for (let d = new Date(`${from}T12:00:00Z`); range.length < 366; d.setUTCDate(d.getUTCDate() + 1)) {
+      const iso = d.toISOString().slice(0, 10);
+      if (iso > to) break;
+      range.push(iso);
+    }
+  }
+  const rangeBookings = range.reduce(
+    (total, d) => total + (byDate.get(d) ?? []).filter((x) => x.appt.status !== "cancelado").length,
+    0
+  );
+
+  const resetRange = () => {
+    setRangeStart("");
+    setRangeEnd("");
+    setHover("");
+  };
+
+  const pickDay = (date: string) => {
+    if (!blocking) return setSelected(date);
+    if (!rangeStart || rangeEnd) {
+      setRangeStart(date);
+      setRangeEnd("");
+    } else {
+      setRangeEnd(date);
+    }
+  };
+
   const persist = async (next: AgendaSettings) => {
     setSettings(next);
     setStatus("Salvando...");
     const ok = await saveAgenda(next);
     setStatus(ok ? "Agenda salva." : "Não foi possível salvar. Entre novamente e tente de novo.");
+  };
+
+  const applyRange = (block: boolean) => {
+    const blockedDates = block
+      ? [...new Set([...settings.blockedDates, ...range.filter((d) => d >= today)])].sort()
+      : settings.blockedDates.filter((d) => !range.includes(d));
+    persist({ ...settings, blockedDates });
+    resetRange();
   };
 
   const card = "rounded-xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5";
@@ -121,6 +166,44 @@ export function AdminAgendaTab() {
               <CaretRight size={14} aria-hidden="true" />
             </button>
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={blocking}
+              disabled={!loaded}
+              onClick={() => {
+                setBlocking((v) => !v);
+                resetRange();
+              }}
+              className={`${smallButton} ${blocking ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white" : "bg-white"}`}
+            >
+              {blocking ? "Concluir seleção" : "Bloquear vários dias"}
+            </button>
+            {blocking && (
+              <p role="status" className="text-xs text-[var(--ink-secondary)]">
+                {!rangeStart
+                  ? "Clique no primeiro dia."
+                  : !rangeEnd
+                    ? "Agora clique no último dia."
+                    : `${formatDateBR(from)} a ${formatDateBR(to)}: ${range.length} dia(s)`}
+              </p>
+            )}
+          </div>
+          {blocking && rangeEnd && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => applyRange(true)} className={`${smallButton} border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white`}>
+                Bloquear período
+              </button>
+              <button type="button" onClick={() => applyRange(false)} className={`${smallButton} bg-white`}>
+                Liberar período
+              </button>
+              {rangeBookings > 0 && (
+                <p className="w-full text-xs font-semibold text-red-700">
+                  Há {rangeBookings} reunião(ões) marcada(s) no período. Bloquear não as cancela.
+                </p>
+              )}
+            </div>
+          )}
           <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--ink-muted)]">
             {WEEKDAYS.map((d) => (
               <span key={d}>{d}</span>
@@ -134,14 +217,15 @@ export function AdminAgendaTab() {
               const date = `${month}-${String(i + 1).padStart(2, "0")}`;
               const count = (byDate.get(date) ?? []).filter((x) => x.appt.status !== "cancelado").length;
               const closed = slotsForDate(settings, date).length === 0;
-              const isSelected = date === selected;
+              const isSelected = blocking ? range.includes(date) : date === selected;
               return (
                 <button
                   key={date}
                   type="button"
                   aria-pressed={isSelected}
                   aria-label={`${formatDateBR(date)}: ${count} agendamento(s)${closed ? ", sem atendimento" : ""}`}
-                  onClick={() => setSelected(date)}
+                  onClick={() => pickDay(date)}
+                  onMouseEnter={() => blocking && rangeStart && !rangeEnd && setHover(date)}
                   className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-lg border text-xs font-semibold ${
                     isSelected
                       ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white"
@@ -186,7 +270,7 @@ export function AdminAgendaTab() {
                     {phone ? ` • ${phone}` : ""}
                     {appt.notes ? ` • ${appt.notes}` : ""}
                   </p>
-                  <select
+                  <Select
                     aria-label={`Situação do agendamento de ${name}`}
                     value={appt.status}
                     onChange={(e) =>
@@ -199,7 +283,7 @@ export function AdminAgendaTab() {
                         {label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </li>
               ))}
             </ul>

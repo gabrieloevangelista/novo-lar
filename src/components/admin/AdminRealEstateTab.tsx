@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/CustomSelect";
 import React, { useState } from "react";
 import { CheckCircle, DownloadSimple, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import { usePlatform } from "@/context/PlatformContext";
@@ -308,7 +309,7 @@ export function AdminRealEstateTab() {
               placeholder="Nome do empreendimento *"
               className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
             />
-            <select
+            <Select
               value={editingDev.regionId}
               onChange={(e) => setEditingDev({ ...editingDev, regionId: e.target.value })}
               className="rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs"
@@ -318,7 +319,7 @@ export function AdminRealEstateTab() {
                   {r.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <input
               required
               type="text"
@@ -327,7 +328,7 @@ export function AdminRealEstateTab() {
               placeholder="Cidade *"
               className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
             />
-            <select
+            <Select
               value={editingDev.developmentType}
               onChange={(e) =>
                 setEditingDev({
@@ -342,8 +343,8 @@ export function AdminRealEstateTab() {
                   {lbl}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               value={editingDev.commercialStatus}
               onChange={(e) =>
                 setEditingDev({
@@ -358,7 +359,7 @@ export function AdminRealEstateTab() {
                   {lbl}
                 </option>
               ))}
-            </select>
+            </Select>
             <input
               type="text"
               value={editingDev.developerName}
@@ -380,7 +381,7 @@ export function AdminRealEstateTab() {
               placeholder="Valor confirmado a partir de (R$)"
               className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
             />
-            <select
+            <Select
               value={editingDev.landStandard || "medio"}
               onChange={(e) =>
                 setEditingDev({
@@ -395,7 +396,7 @@ export function AdminRealEstateTab() {
               <option value="alto">Alto Padrão</option>
               <option value="altissimo">Altíssimo Padrão</option>
               <option value="ultra_luxo">Ultra Luxo</option>
-            </select>
+            </Select>
             <input
               type="number"
               min={0}
@@ -451,7 +452,7 @@ export function AdminRealEstateTab() {
               placeholder="Nota Google (ex: 4.7)"
               className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
             />
-            <select
+            <Select
               value={editingDev.partnerId || ""}
               onChange={(e) =>
                 setEditingDev({ ...editingDev, partnerId: e.target.value || undefined })
@@ -464,7 +465,7 @@ export function AdminRealEstateTab() {
                   {p.name} ({p.company})
                 </option>
               ))}
-            </select>
+            </Select>
             <input
               type="text"
               value={editingDev.commercialWhatsapp}
@@ -610,7 +611,7 @@ export function AdminRealEstateTab() {
           <h3 className="text-sm font-bold text-[var(--ink-primary)]">
             Cadastro de Lotes Individuais
           </h3>
-          <select
+          <Select
             aria-label="Selecionar empreendimento para gerenciar lotes"
             value={selectedDevForLots}
             onChange={(e) => setSelectedDevForLots(e.target.value)}
@@ -621,7 +622,7 @@ export function AdminRealEstateTab() {
                 {d.name} ({d.city})
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <form onSubmit={handleAddLot} className="grid grid-cols-2 gap-2.5 sm:grid-cols-6">
@@ -658,7 +659,7 @@ export function AdminRealEstateTab() {
             placeholder="Valor (R$)"
             className="rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs"
           />
-          <select
+          <Select
             value={lotAvail}
             onChange={(e) => setLotAvail(e.target.value as LotAvailability)}
             className="rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-2 text-xs"
@@ -668,7 +669,7 @@ export function AdminRealEstateTab() {
                 {lbl}
               </option>
             ))}
-          </select>
+          </Select>
           <button
             type="submit"
             className="rounded-lg bg-[var(--ink-primary)] px-3 py-2 text-xs font-bold text-white"
@@ -696,7 +697,7 @@ export function AdminRealEstateTab() {
                     <td className="py-2 font-mono">{l.areaM2} m²</td>
                     <td className="py-2">{formatCurrencyBRL(l.price)}</td>
                     <td className="py-2">
-                      <select
+                      <Select
                         value={l.availability}
                         onChange={(e) =>
                           upsertLot({ ...l, availability: e.target.value as LotAvailability })
@@ -708,7 +709,7 @@ export function AdminRealEstateTab() {
                             {lbl}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td className="py-2">
                       <button
