@@ -324,6 +324,23 @@ export function AdminAgendaTab() {
           </div>
         </div>
 
+        <div className="max-w-sm">
+          <label htmlFor="finance-specialist" className="mb-2 block text-xs font-semibold">
+            Quem atende a orientação financeira
+          </label>
+          <input
+            id="finance-specialist"
+            type="text"
+            maxLength={80}
+            disabled={!loaded}
+            value={settings.financeSpecialist}
+            onChange={(e) => setSettings({ ...settings, financeSpecialist: e.target.value })}
+            onBlur={() => persist(settings)}
+            placeholder="Nome do especialista"
+            className="min-h-[40px] w-full rounded-lg border border-[var(--border-strong)] px-3 text-xs"
+          />
+        </div>
+
         {status && (
           <p role="status" className="text-xs font-semibold text-[var(--ink-secondary)]">
             {status}

@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Bank,
   Buildings,
-  CheckCircle,
   Compass,
   CurrencyCircleDollar,
   Handshake,
@@ -15,6 +14,7 @@ import {
 import { usePlatform } from "@/context/PlatformContext";
 import type { FinancialModality } from "@/types/platform";
 import { buildWhatsAppUrl } from "@/lib/integrations";
+import { FinancialGuidanceBooking } from "@/components/journey/FinancialGuidanceBooking";
 import { InfoRow } from "@/components/ui/InfoRow";
 import { CapitalizationGuide } from "@/components/journey/CapitalizationGuide";
 import { CAPITAL_ANSWER_PREFIX } from "@/lib/capitalRecommendation";
@@ -160,7 +160,7 @@ export function Step02Financial() {
     } else if (fin.modality === "ORIENTACAO_FINANCEIRA") {
       if (!fin.consultantIndicationRequestedAt) {
         setError(
-          "Solicite uma indicação de orientação financeira abaixo para liberar a próxima etapa."
+          "Agende a conversa, ou peça para te chamarem depois."
         );
         return;
       }
@@ -397,26 +397,14 @@ export function Step02Financial() {
       )}
 
       {fin.modality === "ORIENTACAO_FINANCEIRA" && (
-        <div className="space-y-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-[var(--ink-primary)]">
-                Vitrine de Consultores Financeiros Parceiros
-              </h2>
-              <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-                Ao solicitar indicação, sua jornada seguirá com status financeiro{" "}
-                <strong>EM ESTRUTURAÇÃO</strong> (indicação não equivale a crédito aprovado).
-              </p>
-            </div>
-            {fin.consultantIndicationRequestedAt && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary)]">
-                <CheckCircle size={15} weight="fill" aria-hidden="true" />
-                Status: EM ESTRUTURAÇÃO
-              </span>
-            )}
-          </div>
-
-          {activeConsultants.length > 0 ? (
+        <div className="space-y-3">
+          <FinancialGuidanceBooking onRequested={() => handleRequestConsultantIndication()} />
+          {activeConsultants.length > 0 && (
+            <details className="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
+              <summary className="min-h-[28px] cursor-pointer text-sm font-semibold text-[var(--ink-primary)]">
+                Consultores parceiros
+              </summary>
+              <div className="pt-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {activeConsultants.map((consultant) => {
                 const requested = fin.requestedConsultantIds.includes(consultant.id);
@@ -470,26 +458,8 @@ export function Step02Financial() {
                 );
               })}
             </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white p-5">
-              <p className="text-sm font-semibold text-[var(--ink-primary)]">
-                Solicitar indicação da equipe de consultores parceiros
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                Nossa equipe cadastrará e conectará você aos consultores financeiros parceiros
-                adequados ao seu perfil. Você pode registrar sua solicitação agora e continuar sua
-                jornada imediatamente.
-              </p>
-              <button
-                type="button"
-                onClick={() => handleRequestConsultantIndication()}
-                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-black"
-              >
-                {fin.consultantIndicationRequestedAt
-                  ? "Solicitação registrada (EM ESTRUTURAÇÃO)"
-                  : "Solicitar indicação financeira"}
-              </button>
-            </div>
+              </div>
+            </details>
           )}
         </div>
       )}

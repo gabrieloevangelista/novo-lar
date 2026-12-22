@@ -6,12 +6,15 @@ export interface AgendaSettings {
   weekdays: number[];
   /** Datas sem atendimento (AAAA-MM-DD). */
   blockedDates: string[];
+  /** Nome de quem atende a orientação financeira (vazio = "especialista financeiro"). */
+  financeSpecialist: string;
 }
 
 export const DEFAULT_AGENDA: AgendaSettings = {
   slots: ["09:00", "10:30", "14:00", "15:30", "17:00"],
   weekdays: [0, 1, 2, 3, 4, 5, 6],
   blockedDates: [],
+  financeSpecialist: "",
 };
 
 /** Usado só quando não há banco configurado (desenvolvimento local). */
@@ -34,6 +37,8 @@ export function sanitizeAgenda(input: unknown): AgendaSettings {
     blockedDates: Array.isArray(raw.blockedDates)
       ? unique(raw.blockedDates.filter((d) => typeof d === "string" && DATE.test(d))).slice(0, 730)
       : [],
+    financeSpecialist:
+      typeof raw.financeSpecialist === "string" ? raw.financeSpecialist.trim().slice(0, 80) : "",
   };
 }
 
